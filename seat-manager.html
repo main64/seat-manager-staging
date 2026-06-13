@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>座席管理ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f4; color: #1c1c1a; min-height: 100vh; }
+  header { background: #fff; border-bottom: 1px solid #e5e5e3; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 500; flex: 1; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #E1F5EE; color: #085041; }
+  .badge.offline { background: #fcebeb; color: #791f1f; }
+  .badge.editing { background: #e6f1fb; color: #185FA5; }
+  .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #555; }
+  .btn-sm:hover { background: #f5f5f4; }
+  .btn-sm.active { background: #185FA5; color: #fff; border-color: #185FA5; }
+
+  /* login screen */
+  #login-screen {
+    display: none; min-height: 100vh; align-items: center; justify-content: center;
+  }
+  .login-card {
+    background: #fff; border: 1px solid #e5e5e3; border-radius: 16px;
+    padding: 2.5rem 2rem; width: 340px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+  .login-card h2 { font-size: 20px; font-weight: 500; margin-bottom: 8px; }
+  .login-card p { font-size: 13px; color: #888; margin-bottom: 2rem; line-height: 1.6; }
+  .btn-google {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 11px 16px; border-radius: 10px;
+    border: 1px solid #d4d4d0; background: #fff; cursor: pointer;
+    font-size: 14px; font-weight: 500; color: #333;
+    transition: background .15s, box-shadow .15s;
+  }
+  .btn-google:hover { background: #f5f5f4; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .btn-google svg { flex-shrink: 0; }
+  #login-error { margin-top: 1rem; font-size: 13px; color: #E24B4A; display: none; }
+  #login-loading { margin-top: 1rem; font-size: 13px; color: #888; display: none; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+  #app-screen { display: none; }
+
+  /* edit panel */
+  #edit-panel { display: none; background: #e6f1fb; border: 1px solid #B5D4F4; border-radius: 10px; padding: 14px 16px; margin-bottom: 1.25rem; }
+  #edit-panel.visible { display: block; }
+  .edit-panel-title { font-size: 13px; font-weight: 500; color: #185FA5; margin-bottom: 12px; }
+  .edit-controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .edit-ctrl { display: flex; align-items: center; gap: 6px; }
+  .edit-ctrl label { font-size: 12px; color: #555; white-space: nowrap; }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #B5D4F4; background: #fff; cursor: pointer; font-size: 14px; color: #185FA5; display: flex; align-items: center; justify-content: center; }
+  .stepper button:hover { background: #e6f1fb; }
+  .stepper span { width: 28px; text-align: center; font-size: 13px; font-weight: 500; }
+  .edit-hint { font-size: 12px; color: #378ADD; margin-top: 10px; }
+  .btn-edit-done { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: none; background: #185FA5; color: #fff; cursor: pointer; margin-left: auto; }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat { background: #fff; border: 1px solid #e5e5e3; border-radius: 10px; padding: 12px 16px; }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .stat-val { font-size: 24px; font-weight: 500; }
+
+  .controls { display: flex; gap: 8px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+  select { font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+  /* body layout */
+  .app-body { display: flex; gap: 16px; align-items: flex-start; }
+  #floor-section { flex: 1; min-width: 0; overflow-x: auto; }
+
+  /* floor */
+  .col-labels { display: flex; gap: 6px; padding-left: 26px; margin-bottom: 4px; }
+  .col-label { width: 62px; text-align: center; font-size: 11px; color: #aaa; flex-shrink: 0; }
+  .col-aisle { flex-shrink: 0; }
+  .floor { display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row-label { font-size: 11px; color: #aaa; width: 20px; text-align: center; flex-shrink: 0; }
+  .aisle { flex-shrink: 0; }
+  .seat {
+    width: 62px; height: 54px; border-radius: 8px; border: 1px solid #d4d4d0; flex-shrink: 0;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; transition: opacity .15s, transform .1s, border-color .1s, background .1s;
+    font-size: 11px; font-weight: 500; user-select: none; background: #fff; position: relative;
+  }
+  .seat:not(.disabled):hover { opacity: .85; transform: scale(1.03); }
+  .seat.occupied { background: #E1F5EE; border-color: #5DCAA5; color: #085041; }
+  .seat.reserved { background: #FAEEDA; border-color: #EF9F27; color: #633806; }
+  .seat.disabled { background: #f5f5f4; border-color: #e5e5e3; color: #bbb; cursor: default; pointer-events: none; }
+  .seat.drag-over { border: 2px solid #378ADD !important; background: #e6f1fb !important; transform: scale(1.06); }
+  .seat-id { font-size: 10px; opacity: .6; }
+  .seat-name { font-size: 11px; font-weight: 500; }
+  .seat-label-tag { font-size: 10px; color: #888; }
+
+  /* edit mode */
+  .edit-mode .seat { cursor: pointer !important; pointer-events: auto !important; }
+  .edit-mode .seat.disabled { background: #f5f5f4; border: 2px dashed #d4d4d0; opacity: .5; }
+  .edit-mode .seat.enabled-edit { border: 2px dashed #378ADD; background: #f0f7ff; }
+  .seat-edit-badge { position: absolute; top: 2px; right: 2px; font-size: 9px; padding: 1px 4px; border-radius: 4px; background: #185FA5; color: #fff; }
+  .seat.disabled .seat-edit-badge { background: #aaa; }
+
+  /* participant panel */
+  #participant-panel {
+    width: 196px; flex-shrink: 0; background: #fff; border: 1px solid #e5e5e3;
+    border-radius: 10px; padding: 14px 12px;
+  }
+  .pp-header { font-size: 13px; font-weight: 500; margin-bottom: 10px; color: #333; }
+  .pp-add { display: flex; gap: 6px; margin-bottom: 6px; }
+  .pp-add input { flex: 1; min-width: 0; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #d4d4d0; outline: none; }
+  .pp-add input:focus { border-color: #1D9E75; }
+  .pp-add button { font-size: 18px; line-height: 1; padding: 3px 8px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #1D9E75; font-weight: 500; }
+  .pp-add button:hover { background: #E1F5EE; }
+  .pp-csv-row { display: flex; gap: 6px; margin-bottom: 4px; align-items: center; }
+  .pp-csv-btn { font-size: 11px; padding: 4px 9px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #555; white-space: nowrap; }
+  .pp-csv-btn:hover { background: #f5f5f4; }
+  .pp-csv-enc { font-size: 11px; padding: 3px 5px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; color: #555; }
+  .pp-csv-hint { font-size: 10px; color: #bbb; margin-bottom: 10px; }
+  #pp-list { display: flex; flex-direction: column; gap: 5px; min-height: 40px; }
+  .pp-chip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 6px; border: 1px solid #d4d4d0;
+    background: #fff; font-size: 13px; cursor: grab; user-select: none;
+    transition: background .1s, border-color .1s;
+  }
+  .pp-chip:hover { background: #f5f5f4; border-color: #b0b0a8; }
+  .pp-chip.dragging { opacity: .35; }
+  .pp-chip-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pp-chip-del { font-size: 14px; color: #ccc; cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0; }
+  .pp-chip-del:hover { color: #E24B4A; }
+  #pp-empty { font-size: 12px; color: #bbb; text-align: center; padding: 12px 0; display: none; }
+  #pp-drop-zone {
+    margin-top: 12px; border: 2px dashed #d4d4d0; border-radius: 8px;
+    padding: 10px 8px; text-align: center; font-size: 12px; color: #bbb;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  #pp-drop-zone.drag-over { border-color: #E24B4A; background: #fff5f5; color: #A32D2D; }
+  #pp-count { font-size: 11px; color: #aaa; margin-bottom: 8px; }
+
+  /* modals */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal { background: #fff; border-radius: 14px; padding: 1.5rem; width: 300px; box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+  .modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 1rem; }
+  .modal label { font-size: 12px; color: #888; display: block; margin-bottom: 4px; }
+  .modal input[type=text] { width: 100%; margin-bottom: 12px; font-size: 14px; padding: 9px 11px; border-radius: 8px; border: 1px solid #d4d4d0; outline: none; }
+  .modal input[type=text]:focus { border-color: #1D9E75; }
+  .status-btns { display: flex; gap: 8px; margin-bottom: 14px; }
+  .status-btn { flex: 1; font-size: 12px; padding: 7px 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .status-btn.active-occ { background: #E1F5EE; color: #085041; border-color: #5DCAA5; font-weight: 600; }
+  .status-btn.active-res { background: #FAEEDA; color: #633806; border-color: #EF9F27; font-weight: 600; }
+  .status-btn:not(.active-occ):not(.active-res) { background: #f5f5f4; color: #666; border-color: #d4d4d0; }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-btns button { font-size: 13px; padding: 7px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #d4d4d0; background: #fff; }
+  .modal-btns button.primary { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+  .modal-btns button.danger { background: #E24B4A; color: #fff; border-color: #E24B4A; }
+  .divider { height: 1px; background: #e5e5e3; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<!-- ログイン画面 -->
+<div id="login-screen" style="display:flex; min-height:100vh; align-items:center; justify-content:center;">
+  <div class="login-card">
+    <h2>座席管理ツール</h2>
+    <p>Googleアカウントでログインしてください。<br>アクセス権のあるアカウントのみ利用できます。</p>
+    <button class="btn-google" id="btn-google-login">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
+      Googleでログイン
+    </button>
+    <div id="login-error">アクセス権がありません。管理者にお問い合わせください。</div>
+    <div id="login-loading">ログイン中...</div>
+  </div>
+</div>
+
+<header style="display:none" id="main-header">
+  <h1>座席管理ツール</h1>
+  <span id="conn-badge" class="badge offline">未接続</span>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <span id="user-email" style="font-size:12px; color:#888;"></span>
+    <button class="btn-sm" id="btn-edit-toggle" onclick="toggleEditMode()">レイアウト編集</button>
+    <button class="btn-sm" id="btn-logout" onclick="doSignOut()">ログアウト</button>
+  </div>
+</header>
+
+<main id="app-screen">
+  <div id="edit-panel">
+    <div class="edit-panel-title">レイアウト編集モード</div>
+    <div class="edit-controls">
+      <div class="edit-ctrl">
+        <label>行数</label>
+        <div class="stepper">
+          <button onclick="adjustLayout('rows',-1)">−</button>
+          <span id="lyt-rows">5</span>
+          <button onclick="adjustLayout('rows',1)">＋</button>
+        </div>
+      </div>
+      <div class="edit-ctrl">
+        <label>列数</label>
+        <div class="stepper">
+          <button onclick="adjustLayout('cols',-1)">−</button>
+          <span id="lyt-cols">8</span>
+          <button onclick="adjustLayout('cols',1)">＋</button>
+        </div>
+      </div>
+      <div class="edit-ctrl">
+        <label>通路（〇列目の後）</label>
+        <div class="stepper">
+          <button onclick="adjustLayout('aisle',-1)">−</button>
+          <span id="lyt-aisle">4</span>
+          <button onclick="adjustLayout('aisle',1)">＋</button>
+        </div>
+      </div>
+      <button class="btn-edit-done" onclick="toggleEditMode()">編集を終了</button>
+    </div>
+    <p class="edit-hint">座席をクリックすると有効/無効を切り替えられます</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">総座席数</div><div class="stat-val" id="s-total">—</div></div>
+    <div class="stat"><div class="stat-label">使用中・予約済み</div><div class="stat-val" id="s-occ" style="color:#0F6E56">—</div></div>
+    <div class="stat"><div class="stat-label">空き席</div><div class="stat-val" id="s-free" style="color:#185FA5">—</div></div>
+  </div>
+
+  <div class="controls" id="normal-controls">
+    <select id="filter">
+      <option value="all">すべて表示</option>
+      <option value="empty">空き席のみ</option>
+      <option value="occupied">使用中のみ</option>
+      <option value="reserved">予約済みのみ</option>
+    </select>
+  </div>
+
+  <div class="legend" id="normal-legend">
+    <div class="legend-item"><div class="dot" style="background:#fff;border:1px solid #d4d4d0"></div>空き</div>
+    <div class="legend-item"><div class="dot" style="background:#5DCAA5"></div>使用中</div>
+    <div class="legend-item"><div class="dot" style="background:#EF9F27"></div>予約済み</div>
+    <div class="legend-item"><div class="dot" style="background:#f5f5f4;border:1px dashed #d4d4d0"></div>使用不可</div>
+  </div>
+
+  <div class="app-body">
+    <div id="floor-section">
+      <div id="floor-wrap"></div>
+    </div>
+
+    <div id="participant-panel">
+      <div class="pp-header">参加者一覧</div>
+      <div class="pp-add">
+        <input id="pp-input" type="text" placeholder="名前を入力" maxlength="12" autocomplete="off">
+        <button onclick="addParticipant()">＋</button>
+      </div>
+      <div class="pp-csv-row">
+        <button class="pp-csv-btn" onclick="document.getElementById('pp-csv-file').click()">CSVで一括登録</button>
+        <select id="pp-csv-enc" class="pp-csv-enc">
+          <option value="Shift_JIS">Shift-JIS</option>
+          <option value="UTF-8">UTF-8</option>
+        </select>
+        <input id="pp-csv-file" type="file" accept=".csv,text/csv" style="display:none">
+      </div>
+      <div class="pp-csv-hint">1列目を名前として読み込みます</div>
+      <div id="pp-count"></div>
+      <div id="pp-list"></div>
+      <div id="pp-empty">参加者を追加してください</div>
+      <div id="pp-drop-zone">ここにドロップで解除</div>
+    </div>
+  </div>
+</main>
+
+<!-- 担当者登録モーダル -->
+<div id="modal-bg" class="modal-bg" style="display:none">
+  <div class="modal">
+    <h3 id="modal-title">座席を設定</h3>
+    <label>氏名</label>
+    <input type="text" id="modal-name" placeholder="氏名を入力" maxlength="12" autocomplete="off">
+    <div class="status-btns">
+      <button class="status-btn" id="btn-occ" onclick="setPendingStatus('occupied')">使用中</button>
+      <button class="status-btn" id="btn-res" onclick="setPendingStatus('reserved')">予約済み</button>
+    </div>
+    <div class="modal-btns">
+      <button onclick="closeModal()">キャンセル</button>
+      <button class="danger" id="btn-clear" onclick="clearSeat()">解除</button>
+      <button class="primary" onclick="saveSeat()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD-6S8FufLiBiz9VN0s8XVMs5FbMHjlgTA",
+  authDomain: "seat-9b6f6.firebaseapp.com",
+  databaseURL: "https://seat-9b6f6-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "seat-9b6f6",
+  storageBucket: "seat-9b6f6.firebasestorage.app",
+  messagingSenderId: "133826707002",
+  appId: "1:133826707002:web:742326fb13d81ee90b7f03",
+  measurementId: "G-G8YK9G1YWC"
+};
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, onValue, set, remove, push, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+const DEFAULT_LAYOUT = { numRows: 5, numCols: 8, aisleAfterCol: 4, disabledSeats: {A1:true,A2:true,E7:true,E8:true}, seatLabels: {} };
+const ROW_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SEAT_W = 62, AISLE_W = 20;
+
+const app = initializeApp(FIREBASE_CONFIG);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+let seats = {}, layout = { ...DEFAULT_LAYOUT }, participants = {};
+let editMode = false, currentSeat = null, pendingStatus = 'occupied', filter = 'all';
+
+// ── auth ─────────────────────────────────────────────
+async function isAllowed(uid) {
+  const snap = await get(ref(db, 'allowedUsers/' + uid));
+  return snap.exists();
+}
+
+document.getElementById('btn-google-login').onclick = async () => {
+  document.getElementById('login-error').style.display = 'none';
+  document.getElementById('login-loading').style.display = 'block';
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    document.getElementById('login-loading').style.display = 'none';
+    document.getElementById('login-error').textContent = 'ログインに失敗しました。';
+    document.getElementById('login-error').style.display = 'block';
+  }
+};
+
+window.doSignOut = async function() {
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    showLogin();
+    return;
+  }
+  const allowed = await isAllowed(user.uid);
+  if (!allowed) {
+    await signOut(auth);
+    document.getElementById('login-loading').style.display = 'none';
+    document.getElementById('login-error').style.display = 'block';
+    showLogin();
+    return;
+  }
+  showApp(user);
+});
+
+function showLogin() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('main-header').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'none';
+}
+
+function showApp(user) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-header').style.display = 'flex';
+  document.getElementById('app-screen').style.display = 'block';
+  document.getElementById('user-email').textContent = user.email;
+
+  onValue(ref(db, 'layout'), snap => {
+    layout = snap.val() ? { ...DEFAULT_LAYOUT, ...snap.val() } : { ...DEFAULT_LAYOUT };
+    layout.disabledSeats = layout.disabledSeats || {};
+    layout.seatLabels = layout.seatLabels || {};
+    updateEditPanelValues();
+    render();
+  });
+  onValue(ref(db, 'seats'), snap => {
+    seats = snap.val() || {};
+    render();
+    renderParticipantPanel();
+    const badge = document.getElementById('conn-badge');
+    badge.textContent = 'リアルタイム接続中';
+    badge.className = 'badge';
+  }, () => {
+    document.getElementById('conn-badge').textContent = '接続エラー';
+  });
+  onValue(ref(db, 'participants'), snap => {
+    participants = snap.val() || {};
+    renderParticipantPanel();
+  });
+}
+
+// ── helpers ──────────────────────────────────────────
+function rowId(r) { return ROW_LETTERS[r]; }
+function seatId(r, c) { return rowId(r) + (c + 1); }
+function allSeatIds() {
+  const ids = [];
+  for (let r = 0; r < layout.numRows; r++)
+    for (let c = 0; c < layout.numCols; c++)
+      ids.push(seatId(r, c));
+  return ids;
+}
+
+// ── layout ──────────────────────────────────────────
+function updateEditPanelValues() {
+  document.getElementById('lyt-rows').textContent = layout.numRows;
+  document.getElementById('lyt-cols').textContent = layout.numCols;
+  document.getElementById('lyt-aisle').textContent = layout.aisleAfterCol;
+}
+
+function saveLayout() {
+  set(ref(db, 'layout'), layout);
+}
+
+window.adjustLayout = function(field, delta) {
+  if (field === 'rows') layout.numRows = Math.max(1, Math.min(26, layout.numRows + delta));
+  if (field === 'cols') layout.numCols = Math.max(1, Math.min(20, layout.numCols + delta));
+  if (field === 'aisle') layout.aisleAfterCol = Math.max(0, Math.min(layout.numCols - 1, layout.aisleAfterCol + delta));
+  updateEditPanelValues();
+  saveLayout();
+  render();
+};
+
+window.toggleEditMode = function() {
+  editMode = !editMode;
+  document.getElementById('edit-panel').classList.toggle('visible', editMode);
+  document.getElementById('btn-edit-toggle').classList.toggle('active', editMode);
+  document.getElementById('normal-controls').style.opacity = editMode ? '.4' : '';
+  document.getElementById('normal-controls').style.pointerEvents = editMode ? 'none' : '';
+  document.getElementById('normal-legend').style.opacity = editMode ? '.4' : '';
+  const badge = document.getElementById('conn-badge');
+  if (editMode) { badge.textContent = '編集モード'; badge.className = 'badge editing'; }
+  else { badge.textContent = 'リアルタイム接続中'; badge.className = 'badge'; }
+  render();
+};
+
+window.toggleSeatDisabled = function(id) {
+  layout.disabledSeats = layout.disabledSeats || {};
+  if (layout.disabledSeats[id]) {
+    delete layout.disabledSeats[id];
+  } else {
+    layout.disabledSeats[id] = true;
+    if (seats[id]?.name) clearSeatOccupant(id);
+  }
+  saveLayout();
+  render();
+};
+
+// ── floor render ─────────────────────────────────────
+function render() {
+  const wrap = document.getElementById('floor-wrap');
+  wrap.innerHTML = '';
+  if (editMode) wrap.classList.add('edit-mode'); else wrap.classList.remove('edit-mode');
+
+  const cl = document.createElement('div'); cl.className = 'col-labels';
+  for (let c = 0; c < layout.numCols; c++) {
+    if (c === layout.aisleAfterCol) {
+      const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = AISLE_W + 'px'; cl.appendChild(a);
+    }
+    const lbl = document.createElement('div'); lbl.className = 'col-label'; lbl.style.width = SEAT_W + 'px'; lbl.textContent = c + 1; cl.appendChild(lbl);
+  }
+  wrap.appendChild(cl);
+
+  const fl = document.createElement('div'); fl.className = 'floor';
+  for (let r = 0; r < layout.numRows; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    const rl = document.createElement('div'); rl.className = 'row-label'; rl.textContent = rowId(r); row.appendChild(rl);
+    for (let c = 0; c < layout.numCols; c++) {
+      if (c === layout.aisleAfterCol) {
+        const a = document.createElement('div'); a.className = 'aisle'; a.style.width = AISLE_W + 'px'; row.appendChild(a);
+      }
+      const id = seatId(r, c);
+      const isDisabled = !!(layout.disabledSeats?.[id]);
+      const seatData = seats[id] || { status: 'empty', name: '' };
+      const label = layout.seatLabels?.[id] || '';
+      const div = document.createElement('div');
+      div.style.width = SEAT_W + 'px';
+
+      if (editMode) {
+        div.className = 'seat ' + (isDisabled ? 'disabled' : 'enabled-edit');
+        const badge = document.createElement('span'); badge.className = 'seat-edit-badge';
+        badge.textContent = isDisabled ? '無効' : '有効'; div.appendChild(badge);
+        const idEl = document.createElement('div'); idEl.className = 'seat-id'; idEl.textContent = id; div.appendChild(idEl);
+        if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
+        div.onclick = () => toggleSeatDisabled(id);
+      } else {
+        div.className = 'seat ' + (isDisabled ? 'disabled' : seatData.status);
+        const show = filter === 'all' || filter === seatData.status || isDisabled;
+        div.style.opacity = show ? '' : '0.1';
+        const idEl = document.createElement('div'); idEl.className = 'seat-id'; idEl.textContent = id; div.appendChild(idEl);
+        if (!isDisabled && seatData.name) {
+          const n = document.createElement('div'); n.className = 'seat-name';
+          n.textContent = seatData.name.length > 5 ? seatData.name.slice(0,5)+'…' : seatData.name; div.appendChild(n);
+        }
+        if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
+        if (!isDisabled) {
+          div.onclick = () => openModal(id);
+          if (seatData.name) {
+            div.draggable = true;
+            div.addEventListener('dragstart', e => {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'seat', name: seatData.name, fromSeat: id }));
+              setTimeout(() => div.style.opacity = '0.4', 0);
+            });
+            div.addEventListener('dragend', () => div.style.opacity = '');
+          }
+          div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drag-over'); });
+          div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+          div.addEventListener('drop', e => {
+            e.preventDefault(); div.classList.remove('drag-over');
+            const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+            handleDropOnSeat(id, payload);
+          });
+        }
+      }
+      row.appendChild(div);
+    }
+    fl.appendChild(row);
+  }
+  wrap.appendChild(fl);
+
+  const ids = allSeatIds();
+  const tot = ids.filter(id => !layout.disabledSeats?.[id]).length;
+  const occ = ids.filter(id => !layout.disabledSeats?.[id] && (seats[id]?.status === 'occupied' || seats[id]?.status === 'reserved')).length;
+  document.getElementById('s-total').textContent = tot;
+  document.getElementById('s-occ').textContent = occ;
+  document.getElementById('s-free').textContent = tot - occ;
+}
+
+// ── drag & drop ───────────────────────────────────────
+function handleDropOnSeat(targetId, payload) {
+  const targetData = seats[targetId] || { status: 'empty', name: '' };
+  const droppedName = payload.name;
+  const fromSeat = payload.fromSeat;
+
+  if (payload.type === 'seat') {
+    const targetOldName = targetData.name || '';
+    writeSeat(targetId, droppedName, targetData.status === 'empty' ? 'occupied' : targetData.status);
+    if (targetOldName) {
+      const fromData = seats[fromSeat] || {};
+      writeSeat(fromSeat, targetOldName, fromData.status === 'empty' ? 'occupied' : fromData.status);
+    } else {
+      clearSeatOccupant(fromSeat);
+    }
+  } else {
+    writeSeat(targetId, droppedName, 'occupied');
+  }
+}
+
+function writeSeat(id, name, status) {
+  set(ref(db, 'seats/' + id), { status, name, updatedAt: Date.now() });
+}
+
+function clearSeatOccupant(id) {
+  set(ref(db, 'seats/' + id), { status: 'empty', name: '', updatedAt: Date.now() });
+}
+
+// ── participant panel ─────────────────────────────────
+function renderParticipantPanel() {
+  const assignedNames = new Set(Object.values(seats).map(s => s.name).filter(Boolean));
+  const entries = Object.entries(participants);
+  const unassigned = entries.filter(([, name]) => !assignedNames.has(name));
+
+  const list = document.getElementById('pp-list');
+  list.innerHTML = '';
+
+  document.getElementById('pp-empty').style.display = entries.length === 0 ? 'block' : 'none';
+  document.getElementById('pp-count').textContent = entries.length > 0
+    ? `${unassigned.length} / ${entries.length} 人未着席`
+    : '';
+
+  unassigned.forEach(([key, name]) => {
+    const chip = document.createElement('div');
+    chip.className = 'pp-chip';
+    chip.draggable = true;
+    const nameEl = document.createElement('span'); nameEl.className = 'pp-chip-name'; nameEl.textContent = name;
+    const delEl = document.createElement('span'); delEl.className = 'pp-chip-del'; delEl.textContent = '×';
+    delEl.onclick = e => { e.stopPropagation(); removeParticipant(key, name); };
+    chip.appendChild(nameEl); chip.appendChild(delEl);
+    chip.addEventListener('dragstart', e => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'participant', name, key }));
+      chip.classList.add('dragging');
+    });
+    chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+    list.appendChild(chip);
+  });
+}
+
+window.addParticipant = function() {
+  const input = document.getElementById('pp-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (Object.values(participants).includes(name)) { input.select(); return; }
+  push(ref(db, 'participants'), name);
+  input.value = '';
+};
+
+window.removeParticipant = function(key, name) {
+  remove(ref(db, 'participants/' + key));
+  Object.entries(seats).forEach(([id, s]) => { if (s.name === name) clearSeatOccupant(id); });
+};
+
+const dropZone = document.getElementById('pp-drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+  if (payload.type === 'seat' && payload.fromSeat) clearSeatOccupant(payload.fromSeat);
+});
+
+// ── assign modal ──────────────────────────────────────
+window.openModal = function(id) {
+  currentSeat = id;
+  const s = seats[id] || { status: 'empty', name: '' };
+  pendingStatus = s.status === 'empty' ? 'occupied' : s.status;
+  document.getElementById('modal-title').textContent = '座席 ' + id;
+  document.getElementById('modal-name').value = s.name || '';
+  document.getElementById('btn-clear').style.display = s.status !== 'empty' ? '' : 'none';
+  updateStatusBtns();
+  document.getElementById('modal-bg').style.display = 'flex';
+  setTimeout(() => document.getElementById('modal-name').focus(), 50);
+};
+
+window.setPendingStatus = function(s) { pendingStatus = s; updateStatusBtns(); };
+
+function updateStatusBtns() {
+  document.getElementById('btn-occ').className = 'status-btn' + (pendingStatus === 'occupied' ? ' active-occ' : '');
+  document.getElementById('btn-res').className = 'status-btn' + (pendingStatus === 'reserved' ? ' active-res' : '');
+}
+
+window.closeModal = function() { document.getElementById('modal-bg').style.display = 'none'; currentSeat = null; };
+
+window.clearSeat = function() {
+  if (!currentSeat) return;
+  clearSeatOccupant(currentSeat);
+  closeModal();
+};
+
+window.saveSeat = function() {
+  if (!currentSeat) return;
+  const name = document.getElementById('modal-name').value.trim();
+  writeSeat(currentSeat, name, pendingStatus);
+  closeModal();
+};
+
+document.getElementById('filter').onchange = e => { filter = e.target.value; render(); };
+
+document.getElementById('pp-csv-file').onchange = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  const enc = document.getElementById('pp-csv-enc').value;
+  const reader = new FileReader();
+  reader.onload = function() {
+    const text = reader.result;
+    const lines = text.split(/\r?\n/);
+    const existing = new Set(Object.values(participants));
+    let added = 0;
+    for (const line of lines) {
+      const name = line.split(',')[0].trim().replace(/^["']|["']$/g, '');
+      if (!name || existing.has(name)) continue;
+      push(ref(db, 'participants'), name);
+      existing.add(name);
+      added++;
+    }
+  };
+  reader.readAsText(file, enc);
+};
+
+document.getElementById('modal-bg').onclick = e => { if (e.target === document.getElementById('modal-bg')) closeModal(); };
+document.getElementById('modal-name').onkeydown = e => { if (e.key === 'Enter') saveSeat(); };
+document.getElementById('pp-input').onkeydown = e => { if (e.key === 'Enter') addParticipant(); };
+</script>
+</body>
+</html>
