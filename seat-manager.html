@@ -155,6 +155,74 @@
   .modal-btns button.primary { background: #1D9E75; color: #fff; border-color: #1D9E75; }
   .modal-btns button.danger { background: #E24B4A; color: #fff; border-color: #E24B4A; }
   .divider { height: 1px; background: #e5e5e3; margin: 12px 0; }
+
+  /* tap-to-assign */
+  .pp-chip.selected { background: #e6f1fb; border-color: #378ADD; color: #185FA5; font-weight: 500; }
+  .picking .seat:not(.disabled) { border-style: dashed; border-color: #378ADD; }
+  .seat.pick-source { outline: 2px solid #378ADD; outline-offset: 1px; }
+  #pick-bar {
+    display: none; position: fixed; left: 12px; right: 12px; margin: 0 auto; max-width: 480px; top: 12px; z-index: 90;
+    background: #185FA5; color: #fff; border-radius: 12px; padding: 10px 12px 10px 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 14px; align-items: center; gap: 12px;
+    max-width: calc(100% - 24px);
+  }
+  #pick-bar.visible { display: flex; }
+  #pick-bar-text { flex: 1; min-width: 0; }
+  #pick-bar button { font-size: 13px; padding: 8px 12px; border-radius: 8px; border: none; background: #fff; color: #185FA5; cursor: pointer; flex-shrink: 0; }
+  .pp-tap-hint { font-size: 10px; color: #bbb; margin-bottom: 6px; }
+  .modal-pp { margin-bottom: 12px; }
+  .modal-pp-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; }
+  .modal-pp-list button { font-size: 13px; padding: 7px 10px; border-radius: 99px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #333; }
+  .modal-pp-list button.active { background: #E1F5EE; border-color: #5DCAA5; color: #085041; }
+  #btn-move { margin-right: auto; }
+  .modal { width: 340px; max-width: calc(100vw - 32px); }
+  .modal-btns button { white-space: nowrap; padding: 7px 12px; }
+
+  /* mobile participant sheet */
+  #pp-fab, #pp-sheet-bg, .pp-sheet-close { display: none; }
+
+  @media (max-width: 768px) {
+    main { padding: 1rem 1rem 88px; }
+
+    header { padding: 10px 16px; gap: 8px 10px; flex-wrap: wrap; }
+    header h1 { font-size: 16px; flex: 0 1 auto; white-space: nowrap; }
+    .badge { white-space: nowrap; }
+    #user-email { display: none; }
+    .header-actions { gap: 6px !important; }
+    header .btn-sm { white-space: nowrap; font-size: 13px; padding: 8px 12px; }
+    .app-body { flex-direction: column; }
+    #floor-section { width: 100%; }
+
+    #pp-fab {
+      display: flex; align-items: center; gap: 8px; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 80; padding: 14px 18px; border-radius: 99px; border: none; background: #1D9E75; color: #fff;
+      font-size: 15px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,.2); cursor: pointer;
+    }
+    #pp-fab-count { background: rgba(255,255,255,.25); border-radius: 99px; padding: 1px 8px; font-size: 13px; }
+    body.picking-active #pp-fab { display: none; }
+
+    #pp-sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 85; }
+    body.sheet-open #pp-sheet-bg { display: block; }
+
+    #participant-panel {
+      position: fixed; left: 0; right: 0; bottom: 0; width: auto; z-index: 86;
+      max-height: 75dvh; overflow-y: auto; border-radius: 16px 16px 0 0; border-bottom: none;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      transform: translateY(100%); transition: transform .25s ease; visibility: hidden;
+      box-shadow: 0 -4px 24px rgba(0,0,0,.12);
+    }
+    body.sheet-open #participant-panel { transform: translateY(0); visibility: visible; }
+    .pp-header { display: flex; align-items: center; font-size: 15px; }
+    .pp-sheet-close { display: block; margin-left: auto; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; color: #555; cursor: pointer; }
+    .pp-chip { padding: 12px; font-size: 15px; cursor: pointer; }
+    .pp-chip-del { font-size: 20px; padding: 0 6px; }
+    .pp-add button { padding: 6px 14px; }
+    #pp-drop-zone { display: none; }
+
+    /* iOS Safari zooms into inputs smaller than 16px */
+    input[type=text], select, .pp-add input, .modal input[type=text], .pp-csv-enc { font-size: 16px; }
+    .pp-add input { padding: 9px 10px; }
+  }
 </style>
 </head>
 <body>
@@ -176,7 +244,7 @@
 <header style="display:none" id="main-header">
   <h1>座席管理ツール</h1>
   <span id="conn-badge" class="badge offline">未接続</span>
-  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+  <div class="header-actions" style="margin-left:auto; display:flex; gap:8px; align-items:center;">
     <span id="user-email" style="font-size:12px; color:#888;"></span>
     <button class="btn-sm" id="btn-edit-toggle" onclick="toggleEditMode()">レイアウト編集</button>
     <button class="btn-sm" id="btn-logout" onclick="doSignOut()">ログアウト</button>
@@ -244,7 +312,7 @@
     </div>
 
     <div id="participant-panel">
-      <div class="pp-header">参加者一覧</div>
+      <div class="pp-header">参加者一覧<button class="pp-sheet-close" onclick="closeSheet()">閉じる</button></div>
       <div class="pp-add">
         <input id="pp-input" type="text" placeholder="名前を入力" maxlength="12" autocomplete="off">
         <button onclick="addParticipant()">＋</button>
@@ -259,6 +327,7 @@
       </div>
       <div class="pp-csv-hint">1列目を名前として読み込みます</div>
       <div id="pp-count"></div>
+      <div class="pp-tap-hint">名前をタップ → 座席をタップで着席</div>
       <div id="pp-list"></div>
       <div id="pp-empty">参加者を追加してください</div>
       <div id="pp-drop-zone">ここにドロップで解除</div>
@@ -266,17 +335,32 @@
   </div>
 </main>
 
+<!-- スマホ用: 参加者シート -->
+<button id="pp-fab" onclick="openSheet()">参加者 <span id="pp-fab-count">0</span></button>
+<div id="pp-sheet-bg" onclick="closeSheet()"></div>
+
+<!-- タップ割り当て中のバー -->
+<div id="pick-bar">
+  <span id="pick-bar-text"></span>
+  <button onclick="cancelPick()">キャンセル</button>
+</div>
+
 <!-- 担当者登録モーダル -->
 <div id="modal-bg" class="modal-bg" style="display:none">
   <div class="modal">
     <h3 id="modal-title">座席を設定</h3>
     <label>氏名</label>
     <input type="text" id="modal-name" placeholder="氏名を入力" maxlength="12" autocomplete="off">
+    <div class="modal-pp" id="modal-pp">
+      <label>未着席の参加者から選ぶ</label>
+      <div class="modal-pp-list" id="modal-pp-list"></div>
+    </div>
     <div class="status-btns">
       <button class="status-btn" id="btn-occ" onclick="setPendingStatus('occupied')">使用中</button>
       <button class="status-btn" id="btn-res" onclick="setPendingStatus('reserved')">予約済み</button>
     </div>
     <div class="modal-btns">
+      <button id="btn-move" onclick="startMoveFromModal()">移動</button>
       <button onclick="closeModal()">キャンセル</button>
       <button class="danger" id="btn-clear" onclick="clearSeat()">解除</button>
       <button class="primary" onclick="saveSeat()">保存</button>
@@ -312,6 +396,9 @@ const provider = new GoogleAuthProvider();
 
 let seats = {}, layout = { ...DEFAULT_LAYOUT }, participants = {};
 let editMode = false, currentSeat = null, pendingStatus = 'occupied', filter = 'all';
+// タップ割り当て: null | {type:'participant', name, key} | {type:'seat', name, fromSeat}
+let pick = null;
+const isTouch = matchMedia('(pointer: coarse)').matches;
 
 // ── auth ─────────────────────────────────────────────
 async function isAllowed(uid) {
@@ -419,6 +506,7 @@ window.adjustLayout = function(field, delta) {
 
 window.toggleEditMode = function() {
   editMode = !editMode;
+  if (editMode) cancelPick();
   document.getElementById('edit-panel').classList.toggle('visible', editMode);
   document.getElementById('btn-edit-toggle').classList.toggle('active', editMode);
   document.getElementById('normal-controls').style.opacity = editMode ? '.4' : '';
@@ -446,7 +534,8 @@ window.toggleSeatDisabled = function(id) {
 function render() {
   const wrap = document.getElementById('floor-wrap');
   wrap.innerHTML = '';
-  if (editMode) wrap.classList.add('edit-mode'); else wrap.classList.remove('edit-mode');
+  wrap.classList.toggle('edit-mode', editMode);
+  wrap.classList.toggle('picking', !!pick && !editMode);
 
   const cl = document.createElement('div'); cl.className = 'col-labels';
   for (let c = 0; c < layout.numCols; c++) {
@@ -489,8 +578,9 @@ function render() {
           n.textContent = seatData.name.length > 5 ? seatData.name.slice(0,5)+'…' : seatData.name; div.appendChild(n);
         }
         if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
+        if (pick?.type === 'seat' && pick.fromSeat === id) div.classList.add('pick-source');
         if (!isDisabled) {
-          div.onclick = () => openModal(id);
+          div.onclick = () => onSeatTap(id);
           if (seatData.name) {
             div.draggable = true;
             div.addEventListener('dragstart', e => {
@@ -543,6 +633,47 @@ function handleDropOnSeat(targetId, payload) {
   }
 }
 
+// ── tap to assign (スマホ向け。PCでも使える) ─────────────
+function onSeatTap(id) {
+  if (!pick) { openModal(id); return; }
+  const p = pick;
+  cancelPick();
+  if (p.type === 'seat' && p.fromSeat === id) return; // 同じ席をタップ → 取り消し
+  handleDropOnSeat(id, p);
+}
+
+function startPick(p) {
+  pick = p;
+  document.getElementById('pick-bar-text').textContent =
+    p.type === 'seat' ? `「${p.name}」(${p.fromSeat})の移動先をタップ` : `「${p.name}」を座らせる座席をタップ`;
+  document.getElementById('pick-bar').classList.add('visible');
+  document.body.classList.add('picking-active');
+  closeSheet();
+  render();
+  renderParticipantPanel();
+}
+
+window.cancelPick = function() {
+  if (!pick) return;
+  pick = null;
+  document.getElementById('pick-bar').classList.remove('visible');
+  document.body.classList.remove('picking-active');
+  render();
+  renderParticipantPanel();
+};
+
+window.startMoveFromModal = function() {
+  const id = currentSeat;
+  const s = seats[id];
+  closeModal();
+  if (s?.name) startPick({ type: 'seat', name: s.name, fromSeat: id });
+};
+
+window.openSheet = function() { document.body.classList.add('sheet-open'); };
+window.closeSheet = function() { document.body.classList.remove('sheet-open'); };
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cancelPick(); closeSheet(); } });
+
 function writeSeat(id, name, status) {
   set(ref(db, 'seats/' + id), { status, name, updatedAt: Date.now() });
 }
@@ -564,10 +695,23 @@ function renderParticipantPanel() {
   document.getElementById('pp-count').textContent = entries.length > 0
     ? `${unassigned.length} / ${entries.length} 人未着席`
     : '';
+  document.getElementById('pp-fab-count').textContent = unassigned.length;
+
+  // 選択中の参加者が着席済み・削除済みになったら選択解除
+  if (pick?.type === 'participant' && !unassigned.some(([k]) => k === pick.key)) {
+    pick = null;
+    document.getElementById('pick-bar').classList.remove('visible');
+    document.body.classList.remove('picking-active');
+    render();
+  }
 
   unassigned.forEach(([key, name]) => {
     const chip = document.createElement('div');
-    chip.className = 'pp-chip';
+    chip.className = 'pp-chip' + (pick?.type === 'participant' && pick.key === key ? ' selected' : '');
+    chip.onclick = () => {
+      if (pick?.type === 'participant' && pick.key === key) cancelPick();
+      else startPick({ type: 'participant', name, key });
+    };
     chip.draggable = true;
     const nameEl = document.createElement('span'); nameEl.className = 'pp-chip-name'; nameEl.textContent = name;
     const delEl = document.createElement('span'); delEl.className = 'pp-chip-del'; delEl.textContent = '×';
@@ -614,10 +758,31 @@ window.openModal = function(id) {
   document.getElementById('modal-title').textContent = '座席 ' + id;
   document.getElementById('modal-name').value = s.name || '';
   document.getElementById('btn-clear').style.display = s.status !== 'empty' ? '' : 'none';
+  document.getElementById('btn-move').style.display = s.name ? '' : 'none';
+  renderModalParticipants();
   updateStatusBtns();
   document.getElementById('modal-bg').style.display = 'flex';
-  setTimeout(() => document.getElementById('modal-name').focus(), 50);
+  // スマホでは自動でキーボードを出さない(参加者リストから選べるように)
+  if (!isTouch) setTimeout(() => document.getElementById('modal-name').focus(), 50);
 };
+
+function renderModalParticipants() {
+  const assigned = new Set(Object.values(seats).map(s => s.name).filter(Boolean));
+  const names = Object.values(participants).filter(n => !assigned.has(n));
+  const box = document.getElementById('modal-pp');
+  const list = document.getElementById('modal-pp-list');
+  list.innerHTML = '';
+  box.style.display = names.length ? '' : 'none';
+  const input = document.getElementById('modal-name');
+  names.forEach(name => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.className = input.value === name ? 'active' : '';
+    b.onclick = () => { input.value = name; renderModalParticipants(); };
+    list.appendChild(b);
+  });
+}
 
 window.setPendingStatus = function(s) { pendingStatus = s; updateStatusBtns(); };
 
@@ -667,6 +832,7 @@ document.getElementById('pp-csv-file').onchange = function(e) {
 
 document.getElementById('modal-bg').onclick = e => { if (e.target === document.getElementById('modal-bg')) closeModal(); };
 document.getElementById('modal-name').onkeydown = e => { if (e.key === 'Enter') saveSeat(); };
+document.getElementById('modal-name').oninput = () => renderModalParticipants();
 document.getElementById('pp-input').onkeydown = e => { if (e.key === 'Enter') addParticipant(); };
 </script>
 </body>
