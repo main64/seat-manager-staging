@@ -156,6 +156,11 @@
   .modal-btns button.danger { background: #E24B4A; color: #fff; border-color: #E24B4A; }
   .divider { height: 1px; background: #e5e5e3; margin: 12px 0; }
 
+  /* 環境表示(ステージ・開発のみ) */
+  #env-banner { display: none; padding: 6px 16px; font-size: 12px; font-weight: 500; text-align: center; color: #fff; }
+  #env-banner.staging { display: block; background: #D85A30; }
+  #env-banner.development { display: block; background: #6B5BB5; }
+
   /* tap-to-assign */
   .pp-chip.selected { background: #e6f1fb; border-color: #378ADD; color: #185FA5; font-weight: 500; }
   .picking .seat:not(.disabled) { border-style: dashed; border-color: #378ADD; }
@@ -199,7 +204,7 @@
       font-size: 15px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,.2); cursor: pointer;
     }
     #pp-fab-count { background: rgba(255,255,255,.25); border-radius: 99px; padding: 1px 8px; font-size: 13px; }
-    body.picking-active #pp-fab { display: none; }
+    body.picking-active #pp-fab, body:not(.app-on) #pp-fab { display: none; }
 
     #pp-sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 85; }
     body.sheet-open #pp-sheet-bg { display: block; }
@@ -227,11 +232,13 @@
 </head>
 <body>
 
+<div id="env-banner"></div>
+
 <!-- ログイン画面 -->
 <div id="login-screen" style="display:flex; min-height:100vh; align-items:center; justify-content:center;">
   <div class="login-card">
     <h2>座席管理ツール</h2>
-    <p>Googleアカウントでログインしてください。<br>アクセス権のあるアカウントのみ利用できます。</p>
+    <p id="login-desc">Googleアカウントでログインしてください。<br>アクセス権のあるアカウントのみ利用できます。</p>
     <button class="btn-google" id="btn-google-login">
       <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
       Googleでログイン
@@ -369,7 +376,25 @@
 </div>
 
 <script type="module">
-const FIREBASE_CONFIG = {
+// ── 環境の判定 ────────────────────────────────────────
+// 本番: main64.github.io/seat-manager/ のみ。それ以外(ステージ・このPC)は本番Firebaseに触れない。
+const ENV = (location.hostname === 'main64.github.io' && location.pathname.startsWith('/seat-manager/'))
+  ? 'production'
+  : (location.hostname === 'main64.github.io' ? 'staging' : 'development');
+const IS_PROD = ENV === 'production';
+
+// ステージ・開発用 Firebase(本番とは別プロジェクト)。Firebaseコンソールの設定値を貼る。
+const STAGING_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCsBau_umooYEqHDI7TVCKeyL56sKmRnEU",
+  authDomain: "seat-staging.firebaseapp.com",
+  databaseURL: "https://seat-staging-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "seat-staging",
+  storageBucket: "seat-staging.firebasestorage.app",
+  messagingSenderId: "804535961557",
+  appId: "1:804535961557:web:90a2cd955342be8ef59f5c"
+};
+
+const PROD_FIREBASE_CONFIG = {
   apiKey: "AIzaSyD-6S8FufLiBiz9VN0s8XVMs5FbMHjlgTA",
   authDomain: "seat-9b6f6.firebaseapp.com",
   databaseURL: "https://seat-9b6f6-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -379,15 +404,33 @@ const FIREBASE_CONFIG = {
   appId: "1:133826707002:web:742326fb13d81ee90b7f03",
   measurementId: "G-G8YK9G1YWC"
 };
+const FIREBASE_CONFIG = IS_PROD ? PROD_FIREBASE_CONFIG : STAGING_FIREBASE_CONFIG;
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getDatabase, ref, onValue, set, remove, push, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const DEFAULT_LAYOUT = { numRows: 5, numCols: 8, aisleAfterCol: 4, disabledSeats: {A1:true,A2:true,E7:true,E8:true}, seatLabels: {} };
 const ROW_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SEAT_W = 62, AISLE_W = 20;
+
+if (!IS_PROD) {
+  const banner = document.getElementById('env-banner');
+  banner.className = ENV;
+  banner.textContent = ENV === 'staging'
+    ? 'ステージ環境(テスト用)— 本番のデータではありません'
+    : '開発環境(このPC)— 本番のデータではありません';
+  document.title = (ENV === 'staging' ? '[ステージ] ' : '[開発] ') + document.title;
+  document.getElementById('login-desc').innerHTML =
+    'テスト用の環境です。<br>ボタンを押すと、そのままログインできます。';
+}
+if (!FIREBASE_CONFIG) {
+  document.getElementById('login-error').textContent = 'ステージ用Firebaseの設定がまだありません。';
+  document.getElementById('login-error').style.display = 'block';
+  document.getElementById('btn-google-login').disabled = true;
+  throw new Error('STAGING_FIREBASE_CONFIG is not set');
+}
 
 const app = initializeApp(FIREBASE_CONFIG);
 const db = getDatabase(app);
@@ -410,7 +453,9 @@ document.getElementById('btn-google-login').onclick = async () => {
   document.getElementById('login-error').style.display = 'none';
   document.getElementById('login-loading').style.display = 'block';
   try {
-    await signInWithPopup(auth, provider);
+    // ステージ・開発ではGoogle認証を使わず、匿名ログインで自動的に入る
+    if (IS_PROD) await signInWithPopup(auth, provider);
+    else await signInAnonymously(auth);
   } catch (e) {
     document.getElementById('login-loading').style.display = 'none';
     document.getElementById('login-error').textContent = 'ログインに失敗しました。';
@@ -427,6 +472,7 @@ onAuthStateChanged(auth, async user => {
     showLogin();
     return;
   }
+  if (!IS_PROD) { showApp(user); return; }
   const allowed = await isAllowed(user.uid);
   if (!allowed) {
     await signOut(auth);
@@ -442,13 +488,16 @@ function showLogin() {
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('main-header').style.display = 'none';
   document.getElementById('app-screen').style.display = 'none';
+  document.body.classList.remove('app-on');
+  closeSheet();
 }
 
 function showApp(user) {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('main-header').style.display = 'flex';
   document.getElementById('app-screen').style.display = 'block';
-  document.getElementById('user-email').textContent = user.email;
+  document.getElementById('user-email').textContent = user.email || 'デモユーザー';
+  document.body.classList.add('app-on');
 
   onValue(ref(db, 'layout'), snap => {
     layout = snap.val() ? { ...DEFAULT_LAYOUT, ...snap.val() } : { ...DEFAULT_LAYOUT };
