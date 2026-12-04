@@ -2,18 +2,27 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>座席管理ツール</title>
+<!-- ホーム画面に追加したときのアイコン・アプリ表示 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="座席管理">
+<meta name="theme-color" content="#ffffff">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #f5f5f4; color: #1c1c1a; min-height: 100vh; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f4; color: #1c1c1a; min-height: 100vh;
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   header { background: #fff; border-bottom: 1px solid #e5e5e3; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 18px; font-weight: 500; flex: 1; }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #E1F5EE; color: #085041; }
   .badge.offline { background: #fcebeb; color: #791f1f; }
   .badge.editing { background: #e6f1fb; color: #185FA5; }
   .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #555; }
-  .btn-sm:hover { background: #f5f5f4; }
   .btn-sm.active { background: #185FA5; color: #fff; border-color: #185FA5; }
 
   /* login screen */
@@ -34,7 +43,6 @@
     font-size: 14px; font-weight: 500; color: #333;
     transition: background .15s, box-shadow .15s;
   }
-  .btn-google:hover { background: #f5f5f4; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .btn-google svg { flex-shrink: 0; }
   #login-error { margin-top: 1rem; font-size: 13px; color: #E24B4A; display: none; }
   #login-loading { margin-top: 1rem; font-size: 13px; color: #888; display: none; }
@@ -51,7 +59,6 @@
   .edit-ctrl label { font-size: 12px; color: #555; white-space: nowrap; }
   .stepper { display: flex; align-items: center; gap: 4px; }
   .stepper button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #B5D4F4; background: #fff; cursor: pointer; font-size: 14px; color: #185FA5; display: flex; align-items: center; justify-content: center; }
-  .stepper button:hover { background: #e6f1fb; }
   .stepper span { width: 28px; text-align: center; font-size: 13px; font-weight: 500; }
   .edit-hint { font-size: 12px; color: #378ADD; margin-top: 10px; }
   .btn-edit-done { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: none; background: #185FA5; color: #fff; cursor: pointer; margin-left: auto; }
@@ -85,7 +92,6 @@
     justify-content: center; gap: 1px; transition: opacity .15s, transform .1s, border-color .1s, background .1s;
     font-size: 11px; font-weight: 500; user-select: none; background: #fff; position: relative;
   }
-  .seat:not(.disabled):hover { opacity: .85; transform: scale(1.03); }
   .seat.occupied { background: #E1F5EE; border-color: #5DCAA5; color: #085041; }
   .seat.reserved { background: #FAEEDA; border-color: #EF9F27; color: #633806; }
   .seat.disabled { background: #f5f5f4; border-color: #e5e5e3; color: #bbb; cursor: default; pointer-events: none; }
@@ -111,10 +117,8 @@
   .pp-add input { flex: 1; min-width: 0; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #d4d4d0; outline: none; }
   .pp-add input:focus { border-color: #1D9E75; }
   .pp-add button { font-size: 18px; line-height: 1; padding: 3px 8px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #1D9E75; font-weight: 500; }
-  .pp-add button:hover { background: #E1F5EE; }
   .pp-csv-row { display: flex; gap: 6px; margin-bottom: 4px; align-items: center; }
   .pp-csv-btn { font-size: 11px; padding: 4px 9px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; cursor: pointer; color: #555; white-space: nowrap; }
-  .pp-csv-btn:hover { background: #f5f5f4; }
   .pp-csv-enc { font-size: 11px; padding: 3px 5px; border-radius: 6px; border: 1px solid #d4d4d0; background: #fff; color: #555; }
   .pp-csv-hint { font-size: 10px; color: #bbb; margin-bottom: 10px; }
   #pp-list { display: flex; flex-direction: column; gap: 5px; min-height: 40px; }
@@ -124,11 +128,9 @@
     background: #fff; font-size: 13px; cursor: grab; user-select: none;
     transition: background .1s, border-color .1s;
   }
-  .pp-chip:hover { background: #f5f5f4; border-color: #b0b0a8; }
   .pp-chip.dragging { opacity: .35; }
   .pp-chip-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pp-chip-del { font-size: 14px; color: #ccc; cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0; }
-  .pp-chip-del:hover { color: #E24B4A; }
   #pp-empty { font-size: 12px; color: #bbb; text-align: center; padding: 12px 0; display: none; }
   #pp-drop-zone {
     margin-top: 12px; border: 2px dashed #d4d4d0; border-radius: 8px;
@@ -155,6 +157,18 @@
   .modal-btns button.primary { background: #1D9E75; color: #fff; border-color: #1D9E75; }
   .modal-btns button.danger { background: #E24B4A; color: #fff; border-color: #E24B4A; }
   .divider { height: 1px; background: #e5e5e3; margin: 12px 0; }
+
+  /* マウス操作の端末だけホバー効果(タッチ端末でタップ後に残らないように) */
+  @media (hover: hover) {
+    .btn-sm:hover { background: #f5f5f4; }
+    .btn-google:hover { background: #f5f5f4; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .stepper button:hover { background: #e6f1fb; }
+    .seat:not(.disabled):hover { opacity: .85; transform: scale(1.03); }
+    .pp-add button:hover { background: #E1F5EE; }
+    .pp-csv-btn:hover { background: #f5f5f4; }
+    .pp-chip:hover { background: #f5f5f4; border-color: #b0b0a8; }
+    .pp-chip-del:hover { color: #E24B4A; }
+  }
 
   /* 環境表示(ステージ・開発のみ) */
   #env-banner { display: none; padding: 6px 16px; font-size: 12px; font-weight: 500; text-align: center; color: #fff; }
@@ -183,6 +197,36 @@
   .modal { width: 340px; max-width: calc(100vw - 32px); }
   .modal-btns button { white-space: nowrap; padding: 7px 12px; }
 
+  /* 名前検索 */
+  .search-box { position: relative; display: flex; align-items: center; }
+  #search { font-size: 13px; padding: 5px 28px 5px 10px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; width: 180px; outline: none; }
+  #search:focus { border-color: #378ADD; }
+  #search::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+  #search-clear { position: absolute; right: 2px; width: 26px; height: 26px; border: none; background: none; color: #999; font-size: 16px; cursor: pointer; display: none; }
+  #search-result { font-size: 12px; color: #666; }
+  #search-result.miss { color: #A32D2D; }
+  .seat.search-hit { outline: 3px solid #E8A317; outline-offset: 2px; z-index: 1; animation: hit-pulse 1s ease-in-out 3; }
+  @keyframes hit-pulse { 50% { outline-color: rgba(232,163,23,.25); } }
+  .searching .seat:not(.search-hit):not(.disabled) { opacity: .35; }
+
+  /* 全体表示/拡大表示の切り替え(スマホのみ表示) */
+  #btn-zoom { display: none; }
+
+  /* 座席表: 行ラベルを横スクロール時も固定 */
+  .row-label { position: sticky; left: 0; background: #f5f5f4; z-index: 2; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+  .floor-compact .seat { height: 46px; }
+  .floor-compact .seat-id { font-size: 9px; }
+  .floor-compact .seat-name { font-size: 10px; }
+  .floor-compact .seat-label-tag, .floor-compact .seat-edit-badge { display: none; }
+
+  /* CSV登録は折りたたみ */
+  .pp-csv { margin-bottom: 10px; }
+  .pp-csv summary { font-size: 12px; color: #555; cursor: pointer; padding: 4px 0; list-style-position: inside; }
+  .pp-csv[open] summary { margin-bottom: 6px; }
+
+  .stat-label .short { display: none; }
+  .login-card { max-width: calc(100vw - 32px); }
+
   /* mobile participant sheet */
   #pp-fab, #pp-sheet-bg, .pp-sheet-close { display: none; }
 
@@ -204,7 +248,7 @@
       font-size: 15px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,.2); cursor: pointer;
     }
     #pp-fab-count { background: rgba(255,255,255,.25); border-radius: 99px; padding: 1px 8px; font-size: 13px; }
-    body.picking-active #pp-fab, body:not(.app-on) #pp-fab { display: none; }
+    body.picking-active #pp-fab, body:not(.app-on) #pp-fab, body.editing #pp-fab { display: none; }
 
     #pp-sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 85; }
     body.sheet-open #pp-sheet-bg { display: block; }
@@ -225,8 +269,54 @@
     #pp-drop-zone { display: none; }
 
     /* iOS Safari zooms into inputs smaller than 16px */
-    input[type=text], select, .pp-add input, .modal input[type=text], .pp-csv-enc { font-size: 16px; }
+    input[type=text], input[type=search], select, .pp-add input, .modal input[type=text], .pp-csv-enc { font-size: 16px; }
     .pp-add input { padding: 9px 10px; }
+
+    /* 上部をコンパクトに */
+    .stats { gap: 6px; margin-bottom: 10px; }
+    .stat { padding: 8px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+    .stat-label { margin-bottom: 0; font-size: 12px; white-space: nowrap; }
+    .stat-label .long { display: none; }
+    .stat-label .short { display: inline; }
+    .stat-val { font-size: 18px; }
+    .controls { margin-bottom: 8px; }
+    .search-box { flex: 1 1 100%; }
+    #search { width: 100%; padding: 10px 40px 10px 12px; }
+    #search-clear { width: 40px; height: 40px; right: 0; }
+    #search-result { flex: 1 1 100%; }
+    #filter { flex: 1; height: 44px; }
+    #btn-zoom { display: block; height: 44px; padding: 0 14px; font-size: 14px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; color: #333; cursor: pointer; white-space: nowrap; }
+    .legend { flex-wrap: nowrap; overflow-x: auto; gap: 10px; margin-bottom: 10px; padding-bottom: 2px; }
+    .legend-item { white-space: nowrap; font-size: 11px; }
+
+    /* 押しやすい大きさ */
+    .stepper button { width: 40px; height: 40px; font-size: 18px; }
+    .btn-edit-done { padding: 12px 16px; font-size: 14px; margin-left: 0; width: 100%; }
+    .edit-ctrl { flex: 1 1 100%; justify-content: space-between; }
+    .pp-chip { padding: 2px 2px 2px 12px; min-height: 48px; }
+    .pp-chip-del { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #bbb; }
+    .pp-add button { min-width: 44px; }
+    .pp-csv summary { font-size: 14px; padding: 10px 0; }
+    .pp-csv-btn { font-size: 14px; padding: 10px 12px; }
+    .pp-csv-enc { height: 42px; }
+    .pp-tap-hint, .pp-csv-hint { font-size: 12px; }
+
+    /* 座席の設定は画面下から出すシート */
+    .modal-bg { align-items: flex-end; }
+    .modal {
+      width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; max-height: 88%; overflow-y: auto;
+      padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+      animation: sheet-up .2s ease-out;
+    }
+    @keyframes sheet-up { from { transform: translateY(40px); opacity: .6; } }
+    .modal h3 { font-size: 17px; }
+    .status-btn { padding: 12px 8px; font-size: 15px; }
+    .modal-pp-list { max-height: 30vh; }
+    .modal-pp-list button { padding: 10px 14px; font-size: 15px; }
+    .modal-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .modal-btns button { padding: 13px 8px; font-size: 15px; }
+    .modal-btns button.primary { grid-column: 1 / -1; order: -1; }
+    #btn-move { margin-right: 0; }
   }
 </style>
 </head>
@@ -288,22 +378,28 @@
       </div>
       <button class="btn-edit-done" onclick="toggleEditMode()">編集を終了</button>
     </div>
-    <p class="edit-hint">座席をクリックすると有効/無効を切り替えられます</p>
+    <p class="edit-hint">座席をタップ(クリック)すると有効/無効を切り替えられます</p>
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="stat-label">総座席数</div><div class="stat-val" id="s-total">—</div></div>
-    <div class="stat"><div class="stat-label">使用中・予約済み</div><div class="stat-val" id="s-occ" style="color:#0F6E56">—</div></div>
-    <div class="stat"><div class="stat-label">空き席</div><div class="stat-val" id="s-free" style="color:#185FA5">—</div></div>
+    <div class="stat"><div class="stat-label"><span class="long">総座席数</span><span class="short">全席</span></div><div class="stat-val" id="s-total">—</div></div>
+    <div class="stat"><div class="stat-label"><span class="long">使用中・予約済み</span><span class="short">使用</span></div><div class="stat-val" id="s-occ" style="color:#0F6E56">—</div></div>
+    <div class="stat"><div class="stat-label"><span class="long">空き席</span><span class="short">空き</span></div><div class="stat-val" id="s-free" style="color:#185FA5">—</div></div>
   </div>
 
   <div class="controls" id="normal-controls">
+    <div class="search-box">
+      <input id="search" type="search" placeholder="名前で検索" autocomplete="off" enterkeyhint="search">
+      <button id="search-clear" type="button" aria-label="検索をクリア" onclick="clearSearch()">×</button>
+    </div>
     <select id="filter">
       <option value="all">すべて表示</option>
       <option value="empty">空き席のみ</option>
       <option value="occupied">使用中のみ</option>
       <option value="reserved">予約済みのみ</option>
     </select>
+    <button id="btn-zoom" type="button" onclick="toggleZoom()">拡大表示</button>
+    <div id="search-result"></div>
   </div>
 
   <div class="legend" id="normal-legend">
@@ -324,15 +420,18 @@
         <input id="pp-input" type="text" placeholder="名前を入力" maxlength="12" autocomplete="off">
         <button onclick="addParticipant()">＋</button>
       </div>
-      <div class="pp-csv-row">
-        <button class="pp-csv-btn" onclick="document.getElementById('pp-csv-file').click()">CSVで一括登録</button>
-        <select id="pp-csv-enc" class="pp-csv-enc">
-          <option value="Shift_JIS">Shift-JIS</option>
-          <option value="UTF-8">UTF-8</option>
-        </select>
-        <input id="pp-csv-file" type="file" accept=".csv,text/csv" style="display:none">
-      </div>
-      <div class="pp-csv-hint">1列目を名前として読み込みます</div>
+      <details class="pp-csv" id="pp-csv">
+        <summary>CSVで一括登録</summary>
+        <div class="pp-csv-row">
+          <button class="pp-csv-btn" onclick="document.getElementById('pp-csv-file').click()">ファイルを選ぶ</button>
+          <select id="pp-csv-enc" class="pp-csv-enc">
+            <option value="Shift_JIS">Shift-JIS</option>
+            <option value="UTF-8">UTF-8</option>
+          </select>
+          <input id="pp-csv-file" type="file" accept=".csv,text/csv" style="display:none">
+        </div>
+        <div class="pp-csv-hint">1列目を名前として読み込みます</div>
+      </details>
       <div id="pp-count"></div>
       <div class="pp-tap-hint">名前をタップ → 座席をタップで着席</div>
       <div id="pp-list"></div>
@@ -442,6 +541,11 @@ let editMode = false, currentSeat = null, pendingStatus = 'occupied', filter = '
 // タップ割り当て: null | {type:'participant', name, key} | {type:'seat', name, fromSeat}
 let pick = null;
 const isTouch = matchMedia('(pointer: coarse)').matches;
+const mobileMQ = matchMedia('(max-width: 768px)');
+let searchQuery = '', scrollToHit = false;
+// スマホの座席表: 'fit' = 画面幅に収める(既定) / 'zoom' = 原寸で横スクロール。端末ごとに記憶。
+let zoomPref = 'fit';
+try { zoomPref = localStorage.getItem('seat-zoom') === 'zoom' ? 'zoom' : 'fit'; } catch (e) {}
 
 // ── auth ─────────────────────────────────────────────
 async function isAllowed(uid) {
@@ -555,7 +659,8 @@ window.adjustLayout = function(field, delta) {
 
 window.toggleEditMode = function() {
   editMode = !editMode;
-  if (editMode) cancelPick();
+  if (editMode) { cancelPick(); closeSheet(); }
+  document.body.classList.toggle('editing', editMode);
   document.getElementById('edit-panel').classList.toggle('visible', editMode);
   document.getElementById('btn-edit-toggle').classList.toggle('active', editMode);
   document.getElementById('normal-controls').style.opacity = editMode ? '.4' : '';
@@ -580,35 +685,67 @@ window.toggleSeatDisabled = function(id) {
 };
 
 // ── floor render ─────────────────────────────────────
+// 座席の大きさ。スマホの「全体表示」では画面幅に収まるよう縮める。
+function floorDims() {
+  const fit = mobileMQ.matches && zoomPref !== 'zoom';
+  if (!fit) return { fit, gap: 6, aw: AISLE_W, labelW: 20, sw: SEAT_W };
+  const gap = 4, aw = 10, labelW = 16, n = layout.numCols;
+  const avail = document.getElementById('floor-section').clientWidth || (window.innerWidth - 32);
+  // 1行の要素 = 行ラベル + 座席n + 通路 → 間隔は n+1 個
+  const sw = Math.floor((avail - labelW - aw - gap * (n + 1)) / n);
+  return { fit, gap, aw, labelW, sw: Math.max(28, Math.min(SEAT_W, sw)) };
+}
+
+// 狭い座席では姓だけを、入る文字数まで表示する
+function seatDisplayName(name, sw) {
+  if (sw >= 56) return name.length > 5 ? name.slice(0, 5) + '…' : name;
+  const maxChars = Math.max(2, Math.floor((sw - 4) / 10));
+  const short = name.split(/[\s　]+/)[0] || name;
+  return short.length > maxChars ? short.slice(0, maxChars - 1) + '…' : short;
+}
+
+// 検索用の正規化: 全角/半角の統一・空白除去・大文字小文字・カタカナ→ひらがな
+function normalizeName(s) {
+  return (s || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase()
+    .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
 function render() {
   const wrap = document.getElementById('floor-wrap');
+  const { fit, gap, aw, labelW, sw } = floorDims();
+  const q = normalizeName(searchQuery);
   wrap.innerHTML = '';
   wrap.classList.toggle('edit-mode', editMode);
   wrap.classList.toggle('picking', !!pick && !editMode);
+  wrap.classList.toggle('floor-compact', sw < 56);
+  wrap.classList.toggle('searching', !!q && !editMode);
+  document.getElementById('btn-zoom').textContent = fit ? '拡大表示' : '全体表示';
+  let firstHit = null;
 
   const cl = document.createElement('div'); cl.className = 'col-labels';
+  cl.style.gap = gap + 'px'; cl.style.paddingLeft = (labelW + gap) + 'px';
   for (let c = 0; c < layout.numCols; c++) {
     if (c === layout.aisleAfterCol) {
-      const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = AISLE_W + 'px'; cl.appendChild(a);
+      const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = aw + 'px'; cl.appendChild(a);
     }
-    const lbl = document.createElement('div'); lbl.className = 'col-label'; lbl.style.width = SEAT_W + 'px'; lbl.textContent = c + 1; cl.appendChild(lbl);
+    const lbl = document.createElement('div'); lbl.className = 'col-label'; lbl.style.width = sw + 'px'; lbl.textContent = c + 1; cl.appendChild(lbl);
   }
   wrap.appendChild(cl);
 
-  const fl = document.createElement('div'); fl.className = 'floor';
+  const fl = document.createElement('div'); fl.className = 'floor'; fl.style.gap = gap + 'px';
   for (let r = 0; r < layout.numRows; r++) {
-    const row = document.createElement('div'); row.className = 'row';
-    const rl = document.createElement('div'); rl.className = 'row-label'; rl.textContent = rowId(r); row.appendChild(rl);
+    const row = document.createElement('div'); row.className = 'row'; row.style.gap = gap + 'px';
+    const rl = document.createElement('div'); rl.className = 'row-label'; rl.style.width = labelW + 'px'; rl.textContent = rowId(r); row.appendChild(rl);
     for (let c = 0; c < layout.numCols; c++) {
       if (c === layout.aisleAfterCol) {
-        const a = document.createElement('div'); a.className = 'aisle'; a.style.width = AISLE_W + 'px'; row.appendChild(a);
+        const a = document.createElement('div'); a.className = 'aisle'; a.style.width = aw + 'px'; row.appendChild(a);
       }
       const id = seatId(r, c);
       const isDisabled = !!(layout.disabledSeats?.[id]);
       const seatData = seats[id] || { status: 'empty', name: '' };
       const label = layout.seatLabels?.[id] || '';
       const div = document.createElement('div');
-      div.style.width = SEAT_W + 'px';
+      div.style.width = sw + 'px';
 
       if (editMode) {
         div.className = 'seat ' + (isDisabled ? 'disabled' : 'enabled-edit');
@@ -624,7 +761,12 @@ function render() {
         const idEl = document.createElement('div'); idEl.className = 'seat-id'; idEl.textContent = id; div.appendChild(idEl);
         if (!isDisabled && seatData.name) {
           const n = document.createElement('div'); n.className = 'seat-name';
-          n.textContent = seatData.name.length > 5 ? seatData.name.slice(0,5)+'…' : seatData.name; div.appendChild(n);
+          n.textContent = seatDisplayName(seatData.name, sw); div.appendChild(n);
+          div.title = seatData.name;
+          if (q && !isDisabled && normalizeName(seatData.name).includes(q)) {
+            div.classList.add('search-hit');
+            if (!firstHit) firstHit = div;
+          }
         }
         if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
         if (pick?.type === 'seat' && pick.fromSeat === id) div.classList.add('pick-source');
@@ -653,6 +795,12 @@ function render() {
     fl.appendChild(row);
   }
   wrap.appendChild(fl);
+
+  if (scrollToHit && firstHit) {
+    scrollToHit = false;
+    requestAnimationFrame(() => firstHit.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }));
+  }
+  updateSearchResult();
 
   const ids = allSeatIds();
   const tot = ids.filter(id => !layout.disabledSeats?.[id]).length;
@@ -786,6 +934,7 @@ window.addParticipant = function() {
 };
 
 window.removeParticipant = function(key, name) {
+  if (!confirm(`「${name}」を参加者一覧から削除しますか？`)) return;
   remove(ref(db, 'participants/' + key));
   Object.entries(seats).forEach(([id, s]) => { if (s.name === name) clearSeatOccupant(id); });
 };
@@ -810,6 +959,7 @@ window.openModal = function(id) {
   document.getElementById('btn-move').style.display = s.name ? '' : 'none';
   renderModalParticipants();
   updateStatusBtns();
+  fitModalToViewport();
   document.getElementById('modal-bg').style.display = 'flex';
   // スマホでは自動でキーボードを出さない(参加者リストから選べるように)
   if (!isTouch) setTimeout(() => document.getElementById('modal-name').focus(), 50);
@@ -856,6 +1006,78 @@ window.saveSeat = function() {
 };
 
 document.getElementById('filter').onchange = e => { filter = e.target.value; render(); };
+
+// ── 名前検索 ──────────────────────────────────────────
+function updateSearchResult() {
+  const out = document.getElementById('search-result');
+  const q = normalizeName(searchQuery);
+  document.getElementById('search-clear').style.display = searchQuery ? 'block' : 'none';
+  out.className = '';
+  if (!q || editMode) { out.textContent = ''; return; }
+  const hits = allSeatIds()
+    .filter(id => !layout.disabledSeats?.[id] && normalizeName(seats[id]?.name).includes(q))
+    .map(id => `${id} ${seats[id].name}`);
+  if (hits.length) {
+    out.textContent = hits.length === 1 ? hits[0] : `${hits.length}件: ` + hits.slice(0, 5).join('、') + (hits.length > 5 ? ' ほか' : '');
+    return;
+  }
+  const unseated = Object.values(participants).filter(n => normalizeName(n).includes(q));
+  out.className = 'miss';
+  out.textContent = unseated.length ? `「${unseated[0]}」${unseated.length > 1 ? 'など' : ''}は未着席です` : '見つかりません';
+}
+
+document.getElementById('search').oninput = e => {
+  searchQuery = e.target.value;
+  scrollToHit = true;
+  render();
+};
+document.getElementById('search').onkeydown = e => {
+  if (e.key === 'Enter') { e.target.blur(); scrollToHit = true; render(); }
+  if (e.key === 'Escape') clearSearch();
+};
+window.clearSearch = function() {
+  searchQuery = '';
+  document.getElementById('search').value = '';
+  render();
+};
+
+// ── 全体表示 / 拡大表示(スマホ) ────────────────────────
+window.toggleZoom = function() {
+  zoomPref = zoomPref === 'zoom' ? 'fit' : 'zoom';
+  try { localStorage.setItem('seat-zoom', zoomPref); } catch (e) {}
+  render();
+};
+
+// 画面幅・向きが変わったら座席の大きさを計算し直す
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (document.body.classList.contains('app-on')) render(); }, 150);
+});
+
+// CSV登録欄: PCでは開いた状態、スマホでは折りたたみ
+document.getElementById('pp-csv').open = !mobileMQ.matches;
+mobileMQ.addEventListener('change', e => {
+  document.getElementById('pp-csv').open = !e.matches;
+  if (!e.matches) closeSheet();
+  fitModalToViewport();
+});
+
+// スマホのキーボード表示中も座席シートが隠れないよう、見えている範囲に合わせる
+function fitModalToViewport() {
+  const bg = document.getElementById('modal-bg');
+  if (!window.visualViewport || !mobileMQ.matches) {
+    bg.style.top = bg.style.height = bg.style.bottom = '';
+    return;
+  }
+  bg.style.top = visualViewport.offsetTop + 'px';
+  bg.style.height = visualViewport.height + 'px';
+  bg.style.bottom = 'auto';
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', fitModalToViewport);
+  visualViewport.addEventListener('scroll', fitModalToViewport);
+}
 
 document.getElementById('pp-csv-file').onchange = function(e) {
   const file = e.target.files[0];
