@@ -236,6 +236,70 @@
   .stat-label .short { display: none; }
   .login-card { max-width: calc(100vw - 32px); }
 
+  /* 接続状態 */
+  .badge.connecting { background: #eeeeec; color: #666; }
+  #offline-bar { display: none; background: #fcebeb; color: #791f1f; font-size: 12px; text-align: center; padding: 6px 12px; line-height: 1.5; }
+  #offline-bar.visible { display: block; }
+
+  /* ヘッダーの「その他」メニュー */
+  .more-menu { position: relative; }
+  .more-menu summary { list-style: none; display: inline-block; }
+  .more-menu summary::-webkit-details-marker { display: none; }
+  .menu-pop { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e5e5e3; border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 6px; z-index: 95; min-width: 210px; display: flex; flex-direction: column; }
+  .menu-pop button { text-align: left; font-size: 13px; padding: 9px 12px; border: none; background: none; border-radius: 6px; cursor: pointer; color: #333; white-space: nowrap; }
+  .menu-pop button.danger { color: #A32D2D; }
+  .menu-pop hr { border: none; border-top: 1px solid #eee; margin: 4px 0; }
+
+  /* 元に戻す */
+  #btn-undo { font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; color: #333; cursor: pointer; white-space: nowrap; }
+  #btn-undo:disabled { color: #bbb; cursor: default; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: #2b2b29; color: #fff; border-radius: 10px; padding: 8px 8px 8px 16px; font-size: 13px; display: flex; gap: 10px; align-items: center;
+    z-index: 120; max-width: calc(100% - 24px); transition: opacity .2s, transform .2s; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #toast-text { min-width: 0; padding: 4px 0; }
+  #toast button { background: none; border: none; color: #7FD3B5; font-weight: 600; font-size: 13px; padding: 8px 10px; cursor: pointer; white-space: nowrap; border-radius: 6px; }
+
+  /* 部屋の再現: 壁(窓・入口・黒板)とマスに置く物(教卓・柱・文字) */
+  #floor-wrap { position: relative; z-index: 0; }
+  .wall-row { display: flex; align-items: stretch; }
+  .wall { flex-shrink: 0; background: #bdbdb7; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500; color: #fff; overflow: hidden; white-space: nowrap; user-select: none; }
+  .wall-v { align-self: stretch; writing-mode: vertical-rl; letter-spacing: 1px; }
+  .wall-window { background: #BFDDF6; color: #185FA5; }
+  .wall-door { background: #FBE3B8; color: #7A4A00; }
+  .wall-board { background: #2F5D50; color: #fff; }
+  .edit-mode .wall { cursor: pointer; }
+  .edit-mode.wall-tool .wall { box-shadow: inset 0 0 0 1px rgba(24,95,165,.5); }
+  .cell-obj { width: 62px; height: 54px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; text-align: center; line-height: 1.15; overflow: hidden; padding: 2px; word-break: break-all; user-select: none; }
+  .obj-podium { background: #E9DDCB; border: 1px solid #C9B48F; color: #6B4E1F; }
+  .obj-pillar { background: repeating-linear-gradient(45deg, #c9c9c4 0 4px, #b5b5af 4px 8px); border: 1px solid #a5a59f; color: #fff; text-shadow: 0 0 2px #777; }
+  .obj-text { background: transparent; border: 1px dashed #b0b0a8; color: #555; }
+  .edit-mode .cell-obj { cursor: pointer; }
+  .floor-compact .cell-obj { height: 46px; font-size: 10px; }
+
+  /* グループ(テーブル・班など) */
+  .grp-outline { position: absolute; border: 2px solid; border-radius: 10px; pointer-events: none; z-index: -1; }
+  .grp-tag { position: absolute; z-index: 1; font-size: 10px; line-height: 14px; height: 14px; padding: 0 6px; border-radius: 7px;
+    color: #fff; white-space: nowrap; pointer-events: none; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .floor-compact .grp-tag { font-size: 9px; line-height: 12px; height: 12px; padding: 0 4px; }
+  .legend-swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+  .legend-count { color: #999; }
+
+  /* レイアウト編集の道具 */
+  .edit-tools { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #B5D4F4; }
+  .tool-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-label { font-size: 12px; color: #555; width: 64px; flex-shrink: 0; }
+  .tool-btn { font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid #B5D4F4; background: #fff; color: #185FA5;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .tool-btn.active { background: #185FA5; color: #fff; border-color: #185FA5; }
+  .tool-btn .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+  .tool-btn.subtle { color: #555; border-color: #d4d4d0; }
+  .tool-btn.danger-t { color: #A32D2D; border-color: #f0c4c4; }
+  .edit-done-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+
   /* mobile participant sheet */
   #pp-fab, #pp-sheet-bg, .pp-sheet-close { display: none; }
 
@@ -293,7 +357,7 @@
     #search { width: 100%; padding: 10px 40px 10px 12px; }
     #search-clear { width: 40px; height: 40px; right: 0; }
     #search-result { flex: 1 1 100%; }
-    #filter { flex: 1; height: 44px; }
+    #filter { flex: 1; min-width: 0; height: 44px; }
     #btn-zoom { display: block; height: 44px; padding: 0 14px; font-size: 14px; border-radius: 8px; border: 1px solid #d4d4d0; background: #fff; color: #333; cursor: pointer; white-space: nowrap; }
     .legend { flex-wrap: nowrap; overflow-x: auto; gap: 10px; margin-bottom: 10px; padding-bottom: 2px; }
     .legend-item { white-space: nowrap; font-size: 11px; }
@@ -326,6 +390,17 @@
     .modal-btns button { padding: 13px 8px; font-size: 15px; }
     .modal-btns button.primary { grid-column: 1 / -1; order: -1; }
     #btn-move { margin-right: 0; }
+
+    #btn-undo { height: 44px; padding: 0 12px; font-size: 14px; }
+    #toast { bottom: calc(84px + env(safe-area-inset-bottom)); font-size: 14px; width: calc(100% - 24px); justify-content: space-between; }
+    #toast button { font-size: 14px; padding: 10px 12px; }
+    .menu-pop button { font-size: 15px; padding: 12px 14px; }
+    .tool-label { width: 100%; font-size: 13px; }
+    .tool-btn { font-size: 14px; padding: 9px 12px; }
+    .edit-tools { gap: 6px; }
+  }
+  @media (max-width: 360px) {
+    .undo-pre { display: none; }
   }
 </style>
 </head>
@@ -353,9 +428,18 @@
   <div class="header-actions" style="margin-left:auto; display:flex; gap:8px; align-items:center;">
     <span id="user-email" style="font-size:12px; color:#888;"></span>
     <button class="btn-sm" id="btn-edit-toggle" onclick="toggleEditMode()">レイアウト編集</button>
-    <button class="btn-sm" id="btn-logout" onclick="doSignOut()">ログアウト</button>
+    <details class="more-menu" id="more-menu">
+      <summary class="btn-sm">その他</summary>
+      <div class="menu-pop">
+        <button type="button" onclick="exportCsv()">座席表をCSVで書き出す</button>
+        <button type="button" class="danger" onclick="clearAllSeats()">全席を解除…</button>
+        <hr>
+        <button type="button" onclick="doSignOut()">ログアウト</button>
+      </div>
+    </details>
   </div>
 </header>
+<div id="offline-bar">オフラインです。この間の変更は、接続が戻ると自動で反映されます。</div>
 
 <main id="app-screen">
   <div id="edit-panel">
@@ -385,9 +469,22 @@
           <button onclick="adjustLayout('aisle',1)">＋</button>
         </div>
       </div>
-      <button class="btn-edit-done" onclick="toggleEditMode()">編集を終了</button>
     </div>
-    <p class="edit-hint">座席をタップ(クリック)すると有効/無効を切り替えられます</p>
+    <div class="edit-tools" id="edit-tools">
+      <div class="tool-row"><span class="tool-label">座席</span>
+        <button type="button" class="tool-btn" data-tool="seat">使える / 使えない</button></div>
+      <div class="tool-row"><span class="tool-label">部屋の物</span>
+        <button type="button" class="tool-btn" data-tool="podium">教卓</button>
+        <button type="button" class="tool-btn" data-tool="pillar">柱</button>
+        <button type="button" class="tool-btn" data-tool="text">文字(受付など)</button></div>
+      <div class="tool-row"><span class="tool-label">壁</span>
+        <button type="button" class="tool-btn" data-tool="window">窓</button>
+        <button type="button" class="tool-btn" data-tool="door">入口</button>
+        <button type="button" class="tool-btn" data-tool="board">黒板</button></div>
+      <div class="tool-row"><span class="tool-label">グループ</span><span id="group-tools" style="display:contents"></span></div>
+    </div>
+    <p class="edit-hint" id="edit-hint"></p>
+    <div class="edit-done-row"><button class="btn-edit-done" onclick="toggleEditMode()">編集を終了</button></div>
   </div>
 
   <div class="stats">
@@ -408,6 +505,7 @@
       <option value="reserved">予約済みのみ</option>
     </select>
     <button id="btn-zoom" type="button" onclick="toggleZoom()">拡大表示</button>
+    <button id="btn-undo" type="button" onclick="undoLast()" disabled title="元に戻す (Ctrl+Z / ⌘Z)" aria-label="元に戻す">↶ <span class="undo-pre">元に</span>戻す</button>
     <div id="search-result"></div>
   </div>
 
@@ -416,6 +514,7 @@
     <div class="legend-item"><div class="dot" style="background:#5DCAA5"></div>使用中</div>
     <div class="legend-item"><div class="dot" style="background:#EF9F27"></div>予約済み</div>
     <div class="legend-item"><div class="dot" style="background:#f5f5f4;border:1px dashed #d4d4d0"></div>使用不可</div>
+    <span id="legend-extra" style="display:contents"></span>
   </div>
 
   <div class="app-body">
@@ -460,6 +559,9 @@
   <span id="pick-bar-text"></span>
   <button onclick="cancelPick()">キャンセル</button>
 </div>
+
+<!-- 操作のお知らせ(元に戻す付き) -->
+<div id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-undo" onclick="undoLast()">元に戻す</button></div>
 
 <!-- 担当者登録モーダル -->
 <div id="modal-bg" class="modal-bg" style="display:none">
@@ -516,7 +618,7 @@ const PROD_FIREBASE_CONFIG = {
 const FIREBASE_CONFIG = IS_PROD ? PROD_FIREBASE_CONFIG : STAGING_FIREBASE_CONFIG;
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getDatabase, ref, onValue, set, remove, push, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, onValue, set, update, remove, push, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
@@ -557,6 +659,16 @@ let searchQuery = '', scrollToHit = false;
 // スマホの座席表: 'fit' = 画面幅に収める(既定) / 'zoom' = 原寸で横スクロール。端末ごとに記憶。
 let zoomPref = 'fit';
 try { zoomPref = localStorage.getItem('seat-zoom') === 'zoom' ? 'zoom' : 'fit'; } catch (e) {}
+// レイアウト編集の道具: seat | podium | pillar | text | window | door | board | group
+let editTool = 'seat', editGroup = null;
+// 元に戻す: この端末で行った座席の操作を新しい順に最大20件
+let undoStack = [], recording = null;
+// 接続状態
+let connected = false, everConnected = false, connGrace = true, dataError = false;
+
+const OBJ_KINDS = { podium: '教卓', pillar: '柱', text: '文字' };
+const WALL_KINDS = { window: '窓', door: '入口', board: '黒板' };
+const GROUP_COLORS = ['#378ADD', '#7F63C8', '#D4537E', '#0E7490', '#A16207', '#65A30D', '#4B5563', '#B4472A'];
 
 // ── auth ─────────────────────────────────────────────
 async function isAllowed(uid) {
@@ -605,6 +717,7 @@ function showLogin() {
   document.getElementById('app-screen').style.display = 'none';
   document.body.classList.remove('app-on');
   closeSheet();
+  undoStack = []; updateUndoBtn(); updateConnUI();
 }
 
 function showApp(user) {
@@ -615,22 +728,32 @@ function showApp(user) {
   document.body.classList.add('app-on');
 
   onValue(ref(db, 'layout'), snap => {
-    layout = snap.val() ? { ...DEFAULT_LAYOUT, ...snap.val() } : { ...DEFAULT_LAYOUT };
-    layout.disabledSeats = layout.disabledSeats || {};
-    layout.seatLabels = layout.seatLabels || {};
+    layout = { ...DEFAULT_LAYOUT, ...(snap.val() || {}) };
+    // Firebaseは空のオブジェクトを保存しないので、ここで必ず用意する(既定値を書き換えないよう複製)
+    for (const k of ['disabledSeats', 'seatLabels', 'objects', 'walls', 'groups', 'seatGroups']) layout[k] = { ...(layout[k] || {}) };
+    if (editGroup && !layout.groups[editGroup]) editGroup = null;
     updateEditPanelValues();
+    refreshFilterOptions();
+    renderEditTools();
     render();
   });
   onValue(ref(db, 'seats'), snap => {
     seats = snap.val() || {};
+    dataError = false;
     render();
     renderParticipantPanel();
-    const badge = document.getElementById('conn-badge');
-    badge.textContent = 'リアルタイム接続中';
-    badge.className = 'badge';
+    updateConnUI();
   }, () => {
-    document.getElementById('conn-badge').textContent = '接続エラー';
+    dataError = true;
+    updateConnUI();
   });
+  // 電波が切れたら知らせる(Firebaseは切断中の変更を覚えておき、再接続時に送る)
+  onValue(ref(db, '.info/connected'), snap => {
+    connected = !!snap.val();
+    if (connected) everConnected = true;
+    updateConnUI();
+  });
+  setTimeout(() => { connGrace = false; updateConnUI(); }, 4000);
   onValue(ref(db, 'participants'), snap => {
     participants = snap.val() || {};
     renderParticipantPanel();
@@ -647,8 +770,13 @@ function allSeatIds() {
       ids.push(seatId(r, c));
   return ids;
 }
+function parseId(id) { return { r: ROW_LETTERS.indexOf(id[0]), c: parseInt(id.slice(1), 10) - 1 }; }
+function inGrid(id) { const { r, c } = parseId(id); return r >= 0 && r < layout.numRows && c >= 0 && c < layout.numCols; }
+// 人が座れるマスか(範囲内・使用不可でない・教卓や柱などが置かれていない)
+function isSeat(id) { return inGrid(id) && !layout.disabledSeats?.[id] && !layout.objects?.[id]; }
 // 今のレイアウト上にある有効な席だけ(範囲外・無効の席に残ったデータは数えない)
-function activeSeatIds() { return allSeatIds().filter(id => !layout.disabledSeats?.[id]); }
+function activeSeatIds() { return allSeatIds().filter(isSeat); }
+function groupOf(id) { const g = layout.groups?.[layout.seatGroups?.[id]]; return g || null; }
 function seatedNames() { return new Set(activeSeatIds().map(id => seats[id]?.name).filter(Boolean)); }
 // その名前が座っている席(exceptId 以外)。いなければ null
 function seatOf(name, exceptId) {
@@ -704,34 +832,151 @@ window.toggleEditMode = function() {
   document.getElementById('normal-controls').style.opacity = editMode ? '.4' : '';
   document.getElementById('normal-controls').style.pointerEvents = editMode ? 'none' : '';
   document.getElementById('normal-legend').style.opacity = editMode ? '.4' : '';
-  const badge = document.getElementById('conn-badge');
-  if (editMode) { badge.textContent = '編集モード'; badge.className = 'badge editing'; }
-  else { badge.textContent = 'リアルタイム接続中'; badge.className = 'badge'; }
+  updateConnUI();
+  renderEditTools();
   render();
 };
 
-window.toggleSeatDisabled = function(id) {
-  layout.disabledSeats = layout.disabledSeats || {};
-  if (layout.disabledSeats[id]) {
-    delete layout.disabledSeats[id];
+// ── レイアウト編集の道具 ──────────────────────────────
+function renderEditTools() {
+  document.querySelectorAll('#edit-tools [data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === editTool));
+  const box = document.getElementById('group-tools');
+  box.innerHTML = '';
+  const mk = (text, cls, onclick) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tool-btn ' + cls; b.textContent = text; b.onclick = onclick; box.appendChild(b); return b;
+  };
+  Object.entries(layout.groups || {}).forEach(([gid, g]) => {
+    const n = activeSeatIds().filter(id => layout.seatGroups[id] === gid).length;
+    const b = mk(`${g.name} (${n})`, editTool === 'group' && editGroup === gid ? 'active' : '', () => { editTool = 'group'; editGroup = gid; renderEditTools(); render(); });
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = g.color; b.prepend(sw);
+  });
+  mk('＋ グループ追加', 'subtle', addGroup);
+  if (editTool === 'group' && editGroup && layout.groups[editGroup]) {
+    mk('名前を変える', 'subtle', renameGroup);
+    mk('このグループを削除', 'danger-t', deleteGroup);
+  }
+  const g = layout.groups[editGroup];
+  const hints = {
+    seat: '席をタップすると「使える／使えない」を切り替えます。教卓・柱・文字を置いたマスは、タップで座席に戻ります。',
+    podium: 'マスをタップすると「教卓」を置きます。もう一度タップで座席に戻ります。',
+    pillar: 'マスをタップすると「柱」を置きます。もう一度タップで座席に戻ります。',
+    text: 'マスをタップすると、好きな文字(受付・PC・荷物置き など)を置けます。',
+    window: '座席表のまわりの壁をタップすると「窓」になります。もう一度タップで壁に戻ります。',
+    door: '座席表のまわりの壁をタップすると「入口」になります。もう一度タップで壁に戻ります。',
+    board: '座席表のまわりの壁をタップすると「黒板」になります。もう一度タップで壁に戻ります。',
+    group: g ? `席をタップすると「${g.name}」に入れる／外すを切り替えます。` : '「＋ グループ追加」でグループ(テーブル・班など)を作ってください。'
+  };
+  document.getElementById('edit-hint').textContent = hints[editTool] || '';
+}
+document.getElementById('edit-tools').addEventListener('click', e => {
+  const b = e.target.closest('[data-tool]');
+  if (!b) return;
+  editTool = b.dataset.tool;
+  if (editTool !== 'group') editGroup = null;
+  renderEditTools();
+  render();
+});
+
+function addGroup() {
+  const name = (prompt('グループ名を入力してください(例: 1班、テーブルA)') || '').trim().slice(0, 10);
+  if (!name) return;
+  if (Object.values(layout.groups).some(g => g.name === name)) { showToast(`「${name}」はすでにあります`); return; }
+  const used = new Set(Object.values(layout.groups).map(g => g.color));
+  const color = GROUP_COLORS.find(c => !used.has(c)) || GROUP_COLORS[Object.keys(layout.groups).length % GROUP_COLORS.length];
+  const gid = 'g' + Date.now().toString(36);
+  layout.groups[gid] = { name, color };
+  editTool = 'group'; editGroup = gid;
+  saveLayout(); renderEditTools(); render();
+}
+function renameGroup() {
+  const g = layout.groups[editGroup]; if (!g) return;
+  const name = (prompt('新しいグループ名', g.name) || '').trim().slice(0, 10);
+  if (!name || name === g.name) return;
+  if (Object.values(layout.groups).some(x => x !== g && x.name === name)) { showToast(`「${name}」はすでにあります`); return; }
+  g.name = name;
+  saveLayout(); refreshFilterOptions(); renderEditTools(); render();
+}
+function deleteGroup() {
+  const g = layout.groups[editGroup]; if (!g) return;
+  if (!confirm(`グループ「${g.name}」を削除しますか？\n席と座っている人はそのまま残ります。`)) return;
+  Object.keys(layout.seatGroups).forEach(id => { if (layout.seatGroups[id] === editGroup) delete layout.seatGroups[id]; });
+  delete layout.groups[editGroup];
+  editGroup = null;
+  saveLayout(); refreshFilterOptions(); renderEditTools(); render();
+}
+
+// 席に人がいたら、確認してから空ける。やめたら false
+function confirmVacate(id, what) {
+  const name = seats[id]?.name;
+  if (!name) return true;
+  if (!confirm(`${id} には「${name}」が座っています。\n${what}と、この人は未着席に戻ります。よろしいですか？`)) return false;
+  clearSeatOccupant(id);
+  return true;
+}
+
+function onEditCellTap(id) {
+  const objs = layout.objects;
+  if (editTool === 'seat') {
+    if (objs[id]) delete objs[id];
+    else if (layout.disabledSeats[id]) delete layout.disabledSeats[id];
+    else { if (!confirmVacate(id, '使えない席にする')) return; layout.disabledSeats[id] = true; }
+  } else if (OBJ_KINDS[editTool]) {
+    if (editTool === 'text') {
+      const t = prompt('マスに表示する文字(8文字まで)\n空にすると座席に戻ります', objs[id]?.kind === 'text' ? objs[id].text : '');
+      if (t === null) return;
+      const text = t.trim().slice(0, 8);
+      if (!text) { if (objs[id]) delete objs[id]; else return; }
+      else { if (!objs[id] && !confirmVacate(id, '文字を置く')) return; objs[id] = { kind: 'text', text }; }
+    } else if (objs[id]?.kind === editTool) {
+      delete objs[id];
+    } else {
+      if (!objs[id] && !confirmVacate(id, OBJ_KINDS[editTool] + 'を置く')) return;
+      objs[id] = { kind: editTool };
+    }
+    if (objs[id]) { delete layout.disabledSeats[id]; delete layout.seatGroups[id]; }
+  } else if (editTool === 'group') {
+    if (!editGroup) { showToast('先にグループを選ぶか、追加してください'); return; }
+    if (!isSeat(id)) { showToast('グループに入れられるのは座席だけです'); return; }
+    if (layout.seatGroups[id] === editGroup) delete layout.seatGroups[id];
+    else layout.seatGroups[id] = editGroup;
   } else {
-    layout.disabledSeats[id] = true;
-    if (seats[id]?.name) clearSeatOccupant(id);
+    showToast('窓・入口・黒板は、座席表のまわりの壁をタップして置きます');
+    return;
   }
   saveLayout();
+  renderEditTools();
   render();
-};
+}
+
+function onWallTap(key) {
+  if (!WALL_KINDS[editTool]) { showToast('壁には「窓・入口・黒板」を置けます。上のボタンで選んでください'); return; }
+  if (layout.walls[key] === editTool) delete layout.walls[key];
+  else layout.walls[key] = editTool;
+  saveLayout();
+  render();
+}
+
+// 壁の区切り: 上下は T/B + 列番号(通路は a)、左右は L/R + 行番号
+function wallInRange(key) {
+  const side = key[0], i = key.slice(1);
+  if (side === 'T' || side === 'B') return i === 'a' || (+i >= 0 && +i < layout.numCols);
+  return +i >= 0 && +i < layout.numRows;
+}
+function showWalls() { return editMode || Object.keys(layout.walls || {}).some(wallInRange); }
 
 // ── floor render ─────────────────────────────────────
 // 座席の大きさ。スマホの「全体表示」では画面幅に収まるよう縮める。
 function floorDims() {
   const fit = mobileMQ.matches && zoomPref !== 'zoom';
-  if (!fit) return { fit, gap: 6, aw: AISLE_W, labelW: 20, sw: SEAT_W };
-  const gap = 4, aw = 10, labelW = 16, n = layout.numCols;
+  const walls = showWalls();
+  if (!fit) return { fit, gap: 6, aw: AISLE_W, labelW: 20, sw: SEAT_W, wt: walls ? 16 : 0 };
+  const gap = 4, aw = 10, labelW = 16, n = layout.numCols, wt = walls ? 6 : 0;
   const avail = document.getElementById('floor-section').clientWidth || (window.innerWidth - 32);
-  // 1行の要素 = 行ラベル + 座席n + 通路 → 間隔は n+1 個
-  const sw = Math.floor((avail - labelW - aw - gap * (n + 1)) / n);
-  return { fit, gap, aw, labelW, sw: Math.max(28, Math.min(SEAT_W, sw)) };
+  // 1行の要素 = 行ラベル + (左の壁) + 座席n + 通路 + (右の壁)
+  const parts = n + 2 + (walls ? 2 : 0);
+  const sw = Math.floor((avail - labelW - aw - 2 * wt - gap * (parts - 1)) / n);
+  // 壁を出すときは、細い画面でもはみ出さないよう少しだけ小さい席まで許す
+  return { fit, gap, aw, labelW, wt, sw: Math.max(walls ? 24 : 28, Math.min(SEAT_W, sw)) };
 }
 
 // 狭い座席では姓だけを、入る文字数まで表示する
@@ -750,18 +995,59 @@ function normalizeName(s) {
 
 function render() {
   const wrap = document.getElementById('floor-wrap');
-  const { fit, gap, aw, labelW, sw } = floorDims();
+  const { fit, gap, aw, labelW, sw, wt } = floorDims();
   const q = normalizeName(searchQuery);
+  const half = gap / 2;
+  const groupFilter = filter.startsWith('g:') ? filter.slice(2) : null;
   wrap.innerHTML = '';
   wrap.classList.toggle('edit-mode', editMode);
+  wrap.classList.toggle('wall-tool', editMode && !!WALL_KINDS[editTool]);
   wrap.classList.toggle('picking', !!pick && !editMode);
   wrap.classList.toggle('floor-compact', sw < 56);
   wrap.classList.toggle('searching', !!q && !editMode);
   document.getElementById('btn-zoom').textContent = fit ? '拡大表示' : '全体表示';
   let firstHit = null;
+  const cellEls = {};
+
+  // 壁の1区切り。隣と同じ種類が続くときは、最初の区切りにだけ文字を出す
+  let prevWallKind = null;
+  const wallSeg = (key, horiz, len, extra = {}) => {
+    const d = document.createElement('div');
+    const kind = key ? layout.walls[key] : null;
+    d.className = 'wall ' + (horiz ? 'wall-h' : 'wall-v') + (kind ? ' wall-' + kind : '');
+    if (key) d.dataset.wall = key;
+    if (kind && kind !== prevWallKind && wt >= 14) d.textContent = WALL_KINDS[kind];
+    prevWallKind = kind || null;
+    if (horiz) {
+      // 隙間ぶん左右にはみ出させて、壁を途切れさせない
+      d.style.width = (len + gap) + 'px'; d.style.height = wt + 'px'; d.style.margin = `0 ${-half}px`;
+    } else {
+      d.style.width = wt + 'px';
+      d.style.marginTop = (extra.first ? -gap : -half) + 'px';
+      d.style.marginBottom = (extra.last ? -gap : -half) + 'px';
+    }
+    if (key && editMode) {
+      d.onclick = () => onWallTap(key);
+      d.title = kind ? `${WALL_KINDS[kind]}(タップで変更)` : '壁(タップで窓・入口・黒板を置く)';
+    } else if (kind) d.title = WALL_KINDS[kind];
+    return d;
+  };
+  const wallRow = side => {
+    const row = document.createElement('div'); row.className = 'wall-row'; row.style.gap = gap + 'px';
+    row.style[side === 'T' ? 'marginBottom' : 'marginTop'] = gap + 'px';
+    const sp = document.createElement('div'); sp.style.width = labelW + 'px'; sp.style.flexShrink = '0'; row.appendChild(sp);
+    prevWallKind = null;
+    row.appendChild(wallSeg(null, true, wt));
+    for (let c = 0; c < layout.numCols; c++) {
+      if (c === layout.aisleAfterCol) row.appendChild(wallSeg(side + 'a', true, aw));
+      row.appendChild(wallSeg(side + c, true, sw));
+    }
+    row.appendChild(wallSeg(null, true, wt));
+    return row;
+  };
 
   const cl = document.createElement('div'); cl.className = 'col-labels';
-  cl.style.gap = gap + 'px'; cl.style.paddingLeft = (labelW + gap) + 'px';
+  cl.style.gap = gap + 'px'; cl.style.paddingLeft = (labelW + gap + (wt ? wt + gap : 0)) + 'px';
   for (let c = 0; c < layout.numCols; c++) {
     if (c === layout.aisleAfterCol) {
       const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = aw + 'px'; cl.appendChild(a);
@@ -769,43 +1055,65 @@ function render() {
     const lbl = document.createElement('div'); lbl.className = 'col-label'; lbl.style.width = sw + 'px'; lbl.textContent = c + 1; cl.appendChild(lbl);
   }
   wrap.appendChild(cl);
+  if (wt) wrap.appendChild(wallRow('T'));
 
   const fl = document.createElement('div'); fl.className = 'floor'; fl.style.gap = gap + 'px';
+  let prevLeft = null, prevRight = null;
   for (let r = 0; r < layout.numRows; r++) {
     const row = document.createElement('div'); row.className = 'row'; row.style.gap = gap + 'px';
     const rl = document.createElement('div'); rl.className = 'row-label'; rl.style.width = labelW + 'px'; rl.textContent = rowId(r); row.appendChild(rl);
+    const edge = { first: r === 0, last: r === layout.numRows - 1 };
+    if (wt) { prevWallKind = prevLeft; row.appendChild(wallSeg('L' + r, false, 0, edge)); prevLeft = prevWallKind; }
     for (let c = 0; c < layout.numCols; c++) {
       if (c === layout.aisleAfterCol) {
         const a = document.createElement('div'); a.className = 'aisle'; a.style.width = aw + 'px'; row.appendChild(a);
       }
       const id = seatId(r, c);
+      const obj = layout.objects?.[id];
+      const div = document.createElement('div');
+      div.style.width = sw + 'px';
+      div.dataset.id = id;
+      cellEls[id] = div;
+
+      if (obj) {
+        // 教卓・柱・文字(座席ではないマス)
+        div.className = 'cell-obj obj-' + obj.kind;
+        div.textContent = obj.kind === 'text' ? obj.text : OBJ_KINDS[obj.kind];
+        div.title = div.textContent;
+        if (editMode) div.onclick = () => onEditCellTap(id);
+        row.appendChild(div);
+        continue;
+      }
+
       const isDisabled = !!(layout.disabledSeats?.[id]);
       const seatData = seats[id] || { status: 'empty', name: '' };
       const label = layout.seatLabels?.[id] || '';
-      const div = document.createElement('div');
-      div.style.width = sw + 'px';
+      const g = !isDisabled ? groupOf(id) : null;
+      if (g) div.style.boxShadow = `inset 0 3px 0 ${g.color}`;
 
       if (editMode) {
         div.className = 'seat ' + (isDisabled ? 'disabled' : 'enabled-edit');
-        const badge = document.createElement('span'); badge.className = 'seat-edit-badge';
-        badge.textContent = isDisabled ? '無効' : '有効'; div.appendChild(badge);
+        if (editTool === 'seat') {
+          const badge = document.createElement('span'); badge.className = 'seat-edit-badge';
+          badge.textContent = isDisabled ? '無効' : '有効'; div.appendChild(badge);
+        }
         const idEl = document.createElement('div'); idEl.className = 'seat-id'; idEl.textContent = id; div.appendChild(idEl);
         if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
-        div.onclick = () => toggleSeatDisabled(id);
+        div.onclick = () => onEditCellTap(id);
       } else {
         div.className = 'seat ' + (isDisabled ? 'disabled' : seatData.status);
-        const show = filter === 'all' || filter === seatData.status || isDisabled;
+        const show = isDisabled || (groupFilter ? layout.seatGroups[id] === groupFilter : (filter === 'all' || filter === seatData.status));
         div.style.opacity = show ? '' : '0.1';
         const idEl = document.createElement('div'); idEl.className = 'seat-id'; idEl.textContent = id; div.appendChild(idEl);
         if (!isDisabled && seatData.name) {
           const n = document.createElement('div'); n.className = 'seat-name';
           n.textContent = seatDisplayName(seatData.name, sw); div.appendChild(n);
-          div.title = seatData.name;
-          if (q && !isDisabled && normalizeName(seatData.name).includes(q)) {
+          div.title = seatData.name + (g ? `(${g.name})` : '');
+          if (q && normalizeName(seatData.name).includes(q)) {
             div.classList.add('search-hit');
             if (!firstHit) firstHit = div;
           }
-        }
+        } else if (g) div.title = g.name;
         if (label) { const lb = document.createElement('div'); lb.className = 'seat-label-tag'; lb.textContent = label; div.appendChild(lb); }
         if (pick?.type === 'seat' && pick.fromSeat === id) div.classList.add('pick-source');
         if (!isDisabled) {
@@ -831,41 +1139,150 @@ function render() {
       }
       row.appendChild(div);
     }
+    if (wt) { prevWallKind = prevRight; row.appendChild(wallSeg('R' + r, false, 0, edge)); prevRight = prevWallKind; }
     fl.appendChild(row);
   }
   wrap.appendChild(fl);
+  if (wt) wrap.appendChild(wallRow('B'));
+
+  drawGroupOutlines(wrap, cellEls, gap);
 
   if (scrollToHit && firstHit) {
     scrollToHit = false;
     requestAnimationFrame(() => firstHit.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }));
   }
   updateSearchResult();
+  renderLegendExtra();
 
-  const ids = allSeatIds();
-  const tot = ids.filter(id => !layout.disabledSeats?.[id]).length;
-  const occ = ids.filter(id => !layout.disabledSeats?.[id] && (seats[id]?.status === 'occupied' || seats[id]?.status === 'reserved')).length;
+  const ids = activeSeatIds();
+  const tot = ids.length;
+  const occ = ids.filter(id => seats[id]?.status === 'occupied' || seats[id]?.status === 'reserved').length;
   document.getElementById('s-total').textContent = tot;
   document.getElementById('s-occ').textContent = occ;
   document.getElementById('s-free').textContent = tot - occ;
 }
 
+// グループの席を、つながっているまとまりごとに枠で囲み、最初のまとまりに名前を付ける
+function drawGroupOutlines(wrap, cellEls, gap) {
+  const byGroup = {};
+  activeSeatIds().forEach(id => {
+    const gid = layout.seatGroups?.[id];
+    if (gid && layout.groups[gid]) (byGroup[gid] = byGroup[gid] || []).push(id);
+  });
+  if (!Object.keys(byGroup).length) return;
+  const base = wrap.getBoundingClientRect();
+  const pad = Math.floor(gap / 2);
+  Object.entries(byGroup).forEach(([gid, ids]) => {
+    const g = layout.groups[gid];
+    const left = new Set(ids);
+    let firstComp = true;
+    ids.forEach(start => {
+      if (!left.has(start)) return;
+      // 上下左右でつながる席をまとめる(通路をはさむと別のまとまり)
+      const comp = [], stack = [start];
+      left.delete(start);
+      while (stack.length) {
+        const id = stack.pop(); comp.push(id);
+        const { r, c } = parseId(id);
+        const nb = [[r - 1, c], [r + 1, c]];
+        if (c !== layout.aisleAfterCol) nb.push([r, c - 1]);
+        if (c + 1 !== layout.aisleAfterCol) nb.push([r, c + 1]);
+        nb.forEach(([nr, nc]) => {
+          if (nr < 0 || nc < 0) return;
+          const nid = seatId(nr, nc);
+          if (left.has(nid)) { left.delete(nid); stack.push(nid); }
+        });
+      }
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      comp.forEach(id => {
+        const el = cellEls[id]; if (!el) return;
+        const rc = el.getBoundingClientRect();
+        x1 = Math.min(x1, rc.left); y1 = Math.min(y1, rc.top); x2 = Math.max(x2, rc.right); y2 = Math.max(y2, rc.bottom);
+      });
+      if (x1 === Infinity || x2 - x1 <= 0) return;
+      const box = document.createElement('div');
+      box.className = 'grp-outline';
+      box.style.left = (x1 - base.left - pad) + 'px'; box.style.top = (y1 - base.top - pad) + 'px';
+      box.style.width = (x2 - x1 + pad * 2) + 'px'; box.style.height = (y2 - y1 + pad * 2) + 'px';
+      box.style.borderColor = g.color; box.style.background = g.color + '14';
+      if (editMode && editTool === 'group' && editGroup === gid) box.style.borderStyle = 'dashed';
+      wrap.appendChild(box);
+      if (firstComp) {
+        firstComp = false;
+        const tag = document.createElement('div');
+        tag.className = 'grp-tag'; tag.textContent = g.name; tag.style.background = g.color;
+        const tagH = gap < 6 ? 12 : 14;
+        tag.style.left = (x1 - base.left + 4) + 'px';
+        tag.style.top = (y1 - base.top - pad - tagH / 2 + 1) + 'px';
+        tag.style.maxWidth = Math.max(40, x2 - x1 - 8) + 'px';
+        wrap.appendChild(tag);
+      }
+    });
+  });
+}
+
+// 凡例: グループ(着席数/席数)と、置いてある部屋の物
+function renderLegendExtra() {
+  const box = document.getElementById('legend-extra');
+  box.innerHTML = '';
+  const item = (bg, text, count, extraStyle = '') => {
+    const d = document.createElement('div'); d.className = 'legend-item';
+    const sw = document.createElement('div'); sw.className = 'legend-swatch'; sw.style.cssText = `background:${bg};${extraStyle}`;
+    d.appendChild(sw); d.appendChild(document.createTextNode(text));
+    if (count) { const c = document.createElement('span'); c.className = 'legend-count'; c.textContent = count; d.appendChild(c); }
+    box.appendChild(d);
+  };
+  const ids = activeSeatIds();
+  Object.entries(layout.groups || {}).forEach(([gid, g]) => {
+    const mine = ids.filter(id => layout.seatGroups[id] === gid);
+    if (!mine.length) return;
+    const used = mine.filter(id => seats[id]?.name).length;
+    item(g.color, g.name, `${used}/${mine.length}`);
+  });
+  const wallsUsed = new Set(Object.entries(layout.walls || {}).filter(([k]) => wallInRange(k)).map(([, v]) => v));
+  if (wallsUsed.has('window')) item('#BFDDF6', '窓');
+  if (wallsUsed.has('door')) item('#FBE3B8', '入口');
+  if (wallsUsed.has('board')) item('#2F5D50', '黒板');
+  const objsUsed = new Set(Object.entries(layout.objects || {}).filter(([k]) => inGrid(k)).map(([, v]) => v.kind));
+  if (objsUsed.has('podium')) item('#E9DDCB', '教卓', '', 'border:1px solid #C9B48F');
+  if (objsUsed.has('pillar')) item('#b5b5af', '柱');
+}
+
+// 絞り込みにグループを足す
+function refreshFilterOptions() {
+  const sel = document.getElementById('filter');
+  sel.querySelectorAll('option[data-group]').forEach(o => o.remove());
+  Object.entries(layout.groups || {}).forEach(([gid, g]) => {
+    const o = new Option(`グループ: ${g.name}`, 'g:' + gid);
+    o.dataset.group = '1';
+    sel.appendChild(o);
+  });
+  if (filter.startsWith('g:') && !layout.groups[filter.slice(2)]) filter = 'all';
+  sel.value = filter;
+}
+
 // ── drag & drop ───────────────────────────────────────
 function handleDropOnSeat(targetId, payload) {
+  if (!isSeat(targetId)) return;
   const targetData = seats[targetId] || { status: 'empty', name: '' };
-  const droppedName = payload.name;
+  const name = payload.name;
   const fromSeat = payload.fromSeat;
 
   if (payload.type === 'seat') {
+    if (fromSeat === targetId) return;
+    // 選んでいる間にほかの人が動かしていたら、何もしない
+    if (seats[fromSeat]?.name !== name) { showToast(`${fromSeat} の状況が変わったため、移動をやめました`); return; }
     const targetOldName = targetData.name || '';
-    writeSeat(targetId, droppedName, targetData.status === 'empty' ? 'occupied' : targetData.status);
-    if (targetOldName) {
-      const fromData = seats[fromSeat] || {};
-      writeSeat(fromSeat, targetOldName, fromData.status === 'empty' ? 'occupied' : fromData.status);
-    } else {
-      clearSeatOccupant(fromSeat);
-    }
+    const fromData = seats[fromSeat] || {};
+    seatOp(targetOldName ? `${fromSeat} と ${targetId} を入れ替えました` : `「${name}」を ${targetId} に移動しました`, () => {
+      writeSeat(targetId, name, targetData.status === 'empty' ? 'occupied' : targetData.status);
+      if (targetOldName) writeSeat(fromSeat, targetOldName, fromData.status === 'empty' ? 'occupied' : fromData.status);
+      else clearSeatOccupant(fromSeat);
+    });
   } else {
-    writeSeat(targetId, droppedName, 'occupied');
+    const already = seatOf(name);
+    if (already) { showToast(`「${name}」はすでに ${already} に座っています`); return; }
+    seatOp(targetData.name ? `${targetId} を「${name}」に替えました` : `${targetId} に「${name}」を着席しました`, () => writeSeat(targetId, name, 'occupied'));
   }
 }
 
@@ -911,11 +1328,134 @@ window.closeSheet = function() { document.body.classList.remove('sheet-open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { cancelPick(); closeSheet(); } });
 
 function writeSeat(id, name, status) {
+  recordPrev(id);
   set(ref(db, 'seats/' + id), { status, name, updatedAt: Date.now() });
 }
 
 function clearSeatOccupant(id) {
+  recordPrev(id);
   set(ref(db, 'seats/' + id), { status: 'empty', name: '', updatedAt: Date.now() });
+}
+const emptySeat = () => ({ status: 'empty', name: '', updatedAt: Date.now() });
+
+// ── 元に戻す ──────────────────────────────────────────
+// seatOp の中で書き換えた席の「前の状態」を覚えておき、まとめて1回で戻せるようにする
+function recordPrev(id) {
+  if (recording && !(id in recording.prev)) recording.prev[id] = seats[id] ? { ...seats[id] } : null;
+}
+function seatOp(label, fn) {
+  recording = { label, prev: {} };
+  try { fn(); } finally {
+    const op = recording; recording = null;
+    if (Object.keys(op.prev).length) {
+      undoStack.push(op);
+      if (undoStack.length > 20) undoStack.shift();
+      updateUndoBtn();
+      showToast(label, true);
+    }
+  }
+}
+function updateUndoBtn() {
+  const b = document.getElementById('btn-undo');
+  b.disabled = !undoStack.length;
+  b.title = undoStack.length ? `元に戻す: ${undoStack[undoStack.length - 1].label}(Ctrl+Z / ⌘Z)` : '元に戻す操作はありません';
+}
+window.undoLast = function() {
+  const op = undoStack.pop();
+  updateUndoBtn();
+  if (!op) return;
+  const upd = {};
+  let skipped = 0;
+  Object.entries(op.prev).forEach(([id, prev]) => {
+    if (!isSeat(id)) { skipped++; return; } // その後のレイアウト変更で席でなくなった
+    upd[id] = prev && prev.name !== undefined ? { status: prev.status || 'empty', name: prev.name || '', updatedAt: Date.now() } : emptySeat();
+  });
+  // 戻す人が、その後に別の席へ座っていたら、そちらは空ける(同じ人が2席に座らないように)
+  Object.values(upd).forEach(v => {
+    if (!v.name) return;
+    activeSeatIds().forEach(sid => { if (!(sid in upd) && seats[sid]?.name === v.name) upd[sid] = emptySeat(); });
+  });
+  if (Object.keys(upd).length) update(ref(db, 'seats'), upd);
+  showToast(`元に戻しました: ${op.label}` + (skipped ? `(${skipped}席は今は座席ではないため戻せませんでした)` : ''));
+};
+
+let toastTimer = null;
+function showToast(text, withUndo = false) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = text;
+  document.getElementById('toast-undo').style.display = withUndo ? '' : 'none';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), withUndo ? 6000 : 3500);
+}
+
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return; // 入力中の文字の取り消しは邪魔しない
+  if (editMode || document.getElementById('modal-bg').style.display !== 'none') return;
+  e.preventDefault();
+  undoLast();
+});
+
+// ── CSV書き出し・全席解除 ─────────────────────────────
+function closeMenu() { document.getElementById('more-menu').open = false; }
+document.addEventListener('click', e => {
+  const m = document.getElementById('more-menu');
+  if (m.open && !m.contains(e.target)) m.open = false;
+});
+
+window.exportCsv = function() {
+  closeMenu();
+  const ST = { empty: '空き', occupied: '使用中', reserved: '予約済み' };
+  // Excelで数式として扱われないように、= + - @ で始まる値は ' を付ける
+  const cell = v => {
+    let x = String(v ?? '');
+    if (/^[=+\-@]/.test(x)) x = "'" + x;
+    return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+  };
+  const rows = [['座席', '氏名', '状態', 'グループ']];
+  activeSeatIds().forEach(id => {
+    const st = seats[id] || {};
+    rows.push([id, st.name || '', ST[st.status] || '空き', groupOf(id)?.name || '']);
+  });
+  const seated = seatedNames();
+  Object.values(participants).filter(n => !seated.has(n)).forEach(n => rows.push(['', n, '未着席', '']));
+  const csv = '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const fname = `座席表_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.csv`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`${fname} を書き出しました`);
+};
+
+window.clearAllSeats = function() {
+  closeMenu();
+  const used = activeSeatIds().filter(id => seats[id]?.name || (seats[id]?.status && seats[id].status !== 'empty'));
+  if (!used.length) { showToast('空ける席はありません'); return; }
+  if (!confirm(`使用中・予約済みの ${used.length} 席をすべて空けます。\n全員が未着席に戻ります(参加者一覧は消えません)。\n\n念のため、先に「座席表をCSVで書き出す」で保存しておくと安心です。\nすぐ後なら「元に戻す」で戻せます。\n\n全席を解除しますか？`)) return;
+  cancelPick();
+  seatOp(`全席を解除しました(${used.length}席)`, () => {
+    const upd = {};
+    // 範囲外や使えない席に残った古いデータも、ついでに空ける
+    Object.keys(seats).forEach(id => { if (seats[id]?.name || (seats[id]?.status && seats[id].status !== 'empty')) { recordPrev(id); upd[id] = emptySeat(); } });
+    update(ref(db, 'seats'), upd);
+  });
+};
+
+// ── 接続状態の表示 ────────────────────────────────────
+function updateConnUI() {
+  const badge = document.getElementById('conn-badge');
+  const offline = !connected && (everConnected || !connGrace);
+  if (editMode) { badge.textContent = '編集モード'; badge.className = 'badge editing'; }
+  else if (dataError) { badge.textContent = '接続エラー'; badge.className = 'badge offline'; }
+  else if (connected) { badge.textContent = 'リアルタイム接続中'; badge.className = 'badge'; }
+  else if (offline) { badge.textContent = 'オフライン'; badge.className = 'badge offline'; }
+  else { badge.textContent = '接続中…'; badge.className = 'badge connecting'; }
+  document.getElementById('offline-bar').classList.toggle('visible', offline && document.body.classList.contains('app-on'));
 }
 
 // ── participant panel ─────────────────────────────────
@@ -1006,7 +1546,9 @@ ppPanel.addEventListener('drop', e => {
   e.preventDefault(); // 入力欄の上に落としても文字が入らないように
   const payload = readDragPayload(e);
   endDrag();
-  if (payload?.type === 'seat' && payload.fromSeat) clearSeatOccupant(payload.fromSeat);
+  if (payload?.type === 'seat' && payload.fromSeat && seats[payload.fromSeat]?.name === payload.name) {
+    seatOp(`${payload.fromSeat} の「${payload.name}」を解除しました`, () => clearSeatOccupant(payload.fromSeat));
+  }
 });
 
 // ── assign modal ──────────────────────────────────────
@@ -1014,7 +1556,8 @@ window.openModal = function(id) {
   currentSeat = id;
   const s = seats[id] || { status: 'empty', name: '' };
   pendingStatus = s.status === 'empty' ? 'occupied' : s.status;
-  document.getElementById('modal-title').textContent = '座席 ' + id;
+  const g = groupOf(id);
+  document.getElementById('modal-title').textContent = '座席 ' + id + (g ? `(${g.name})` : '');
   document.getElementById('modal-name').value = s.name || '';
   document.getElementById('btn-clear').style.display = s.status !== 'empty' ? '' : 'none';
   document.getElementById('btn-move').style.display = s.name ? '' : 'none';
@@ -1055,7 +1598,8 @@ window.closeModal = function() { document.getElementById('modal-bg').style.displ
 
 window.clearSeat = function() {
   if (!currentSeat) return;
-  clearSeatOccupant(currentSeat);
+  const id = currentSeat, name = seats[id]?.name;
+  seatOp(name ? `${id} の「${name}」を解除しました` : `${id} を空きにしました`, () => clearSeatOccupant(id));
   closeModal();
 };
 
@@ -1064,11 +1608,15 @@ window.saveSeat = function() {
   const name = document.getElementById('modal-name').value.trim();
   // 同じ人が2席に座らないように: 別の席にいる名前なら、移動するか確認する
   const other = name ? seatOf(name, currentSeat) : null;
-  if (other) {
-    if (!confirm(`「${name}」はすでに ${other} に座っています。\n${other} を空けて、${currentSeat} に移動しますか？`)) return;
-    clearSeatOccupant(other);
-  }
-  writeSeat(currentSeat, name, pendingStatus);
+  if (other && !confirm(`「${name}」はすでに ${other} に座っています。\n${other} を空けて、${currentSeat} に移動しますか？`)) return;
+  const id = currentSeat, before = seats[id] || {};
+  if (before.name === name && before.status === pendingStatus) { closeModal(); return; } // 変更なし
+  const label = other ? `「${name}」を ${other} → ${id} に移動しました`
+    : name ? `${id} に「${name}」を${pendingStatus === 'reserved' ? '予約しました' : '着席しました'}` : `${id} を更新しました`;
+  seatOp(label, () => {
+    if (other) clearSeatOccupant(other);
+    writeSeat(id, name, pendingStatus);
+  });
   closeModal();
 };
 
@@ -1082,7 +1630,7 @@ function updateSearchResult() {
   out.className = '';
   if (!q || editMode) { out.textContent = ''; return; }
   const hits = allSeatIds()
-    .filter(id => !layout.disabledSeats?.[id] && normalizeName(seats[id]?.name).includes(q))
+    .filter(id => isSeat(id) && normalizeName(seats[id]?.name).includes(q))
     .map(id => `${id} ${seats[id].name}`);
   if (hits.length) {
     out.textContent = hits.length === 1 ? hits[0] : `${hits.length}件: ` + hits.slice(0, 5).join('、') + (hits.length > 5 ? ' ほか' : '');
