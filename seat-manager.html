@@ -223,6 +223,9 @@
   .pp-csv { margin-bottom: 10px; }
   .pp-csv summary { font-size: 12px; color: #555; cursor: pointer; padding: 4px 0; list-style-position: inside; }
   .pp-csv[open] summary { margin-bottom: 6px; }
+  .pp-csv-result { font-size: 12px; color: #085041; line-height: 1.5; }
+  .pp-csv-result:empty { display: none; }
+  .pp-csv-result.warn { color: #A32D2D; }
 
   .stat-label .short { display: none; }
   .login-card { max-width: calc(100vw - 32px); }
@@ -430,7 +433,8 @@
           </select>
           <input id="pp-csv-file" type="file" accept=".csv,text/csv" style="display:none">
         </div>
-        <div class="pp-csv-hint">1列目を名前として読み込みます</div>
+        <div class="pp-csv-hint">1列目を名前として読み込みます(12文字まで)</div>
+        <div id="pp-csv-result" class="pp-csv-result"></div>
       </details>
       <div id="pp-count"></div>
       <div class="pp-tap-hint">名前をタップ → 座席をタップで着席</div>
@@ -636,6 +640,13 @@ function allSeatIds() {
       ids.push(seatId(r, c));
   return ids;
 }
+// 今のレイアウト上にある有効な席だけ(範囲外・無効の席に残ったデータは数えない)
+function activeSeatIds() { return allSeatIds().filter(id => !layout.disabledSeats?.[id]); }
+function seatedNames() { return new Set(activeSeatIds().map(id => seats[id]?.name).filter(Boolean)); }
+// その名前が座っている席(exceptId 以外)。いなければ null
+function seatOf(name, exceptId) {
+  return activeSeatIds().find(id => id !== exceptId && seats[id]?.name === name) || null;
+}
 
 // ── layout ──────────────────────────────────────────
 function updateEditPanelValues() {
@@ -649,9 +660,29 @@ function saveLayout() {
 }
 
 window.adjustLayout = function(field, delta) {
-  if (field === 'rows') layout.numRows = Math.max(1, Math.min(26, layout.numRows + delta));
-  if (field === 'cols') layout.numCols = Math.max(1, Math.min(20, layout.numCols + delta));
+  const nextRows = field === 'rows' ? Math.max(1, Math.min(26, layout.numRows + delta)) : layout.numRows;
+  const nextCols = field === 'cols' ? Math.max(1, Math.min(20, layout.numCols + delta)) : layout.numCols;
+
+  // 行・列を減らすと消える席に人が座っていたら、確認してから席を空ける
+  if (nextRows < layout.numRows || nextCols < layout.numCols) {
+    const removed = allSeatIds().filter(id => {
+      const r = ROW_LETTERS.indexOf(id[0]), c = parseInt(id.slice(1), 10) - 1;
+      return (r >= nextRows || c >= nextCols) && seats[id]?.name;
+    });
+    if (removed.length) {
+      const list = removed.slice(0, 3).map(id => `${id} ${seats[id].name}`).join('、') + (removed.length > 3 ? ` ほか${removed.length - 3}人` : '');
+      if (!confirm(`${list} の席がなくなります。\nこの人たちは席から外れ、未着席に戻ります。よろしいですか？`)) return;
+      removed.forEach(clearSeatOccupant);
+    }
+  }
+
+  const prevIds = new Set(allSeatIds());
+  layout.numRows = nextRows;
+  layout.numCols = nextCols;
+  // 増やして再び現れた席に古いデータが残っていたら消す(以前の縮小で取り残された分)
+  allSeatIds().filter(id => !prevIds.has(id) && seats[id]?.name).forEach(clearSeatOccupant);
   if (field === 'aisle') layout.aisleAfterCol = Math.max(0, Math.min(layout.numCols - 1, layout.aisleAfterCol + delta));
+  layout.aisleAfterCol = Math.min(layout.aisleAfterCol, layout.numCols - 1);
   updateEditPanelValues();
   saveLayout();
   render();
@@ -881,7 +912,7 @@ function clearSeatOccupant(id) {
 
 // ── participant panel ─────────────────────────────────
 function renderParticipantPanel() {
-  const assignedNames = new Set(Object.values(seats).map(s => s.name).filter(Boolean));
+  const assignedNames = seatedNames();
   const entries = Object.entries(participants);
   const unassigned = entries.filter(([, name]) => !assignedNames.has(name));
 
@@ -966,7 +997,7 @@ window.openModal = function(id) {
 };
 
 function renderModalParticipants() {
-  const assigned = new Set(Object.values(seats).map(s => s.name).filter(Boolean));
+  const assigned = seatedNames();
   const names = Object.values(participants).filter(n => !assigned.has(n));
   const box = document.getElementById('modal-pp');
   const list = document.getElementById('modal-pp-list');
@@ -1001,6 +1032,12 @@ window.clearSeat = function() {
 window.saveSeat = function() {
   if (!currentSeat) return;
   const name = document.getElementById('modal-name').value.trim();
+  // 同じ人が2席に座らないように: 別の席にいる名前なら、移動するか確認する
+  const other = name ? seatOf(name, currentSeat) : null;
+  if (other) {
+    if (!confirm(`「${name}」はすでに ${other} に座っています。\n${other} を空けて、${currentSeat} に移動しますか？`)) return;
+    clearSeatOccupant(other);
+  }
   writeSeat(currentSeat, name, pendingStatus);
   closeModal();
 };
@@ -1086,17 +1123,29 @@ document.getElementById('pp-csv-file').onchange = function(e) {
   const enc = document.getElementById('pp-csv-enc').value;
   const reader = new FileReader();
   reader.onload = function() {
-    const text = reader.result;
-    const lines = text.split(/\r?\n/);
+    const text = reader.result.replace(/^﻿/, '');
+    const lines = text.split(/\r?\n|\r/);
     const existing = new Set(Object.values(participants));
-    let added = 0;
-    for (const line of lines) {
-      const name = line.split(',')[0].trim().replace(/^["']|["']$/g, '');
-      if (!name || existing.has(name)) continue;
+    let added = 0, dup = 0, header = false;
+    const tooLong = [];
+    lines.forEach((line, i) => {
+      const name = line.split(',')[0].trim().replace(/^["']|["']$/g, '').trim();
+      if (!name) return;
+      // 1行目が見出し(名前・氏名など)なら読み飛ばす
+      if (i === 0 && /^(名前|氏名|なまえ|参加者|参加者名|name|names|full ?name)$/i.test(name)) { header = true; return; }
+      if (name.length > 12) { tooLong.push(name); return; }
+      if (existing.has(name)) { dup++; return; }
       push(ref(db, 'participants'), name);
       existing.add(name);
       added++;
-    }
+    });
+    const notes = [];
+    if (header) notes.push('1行目の見出しは読み飛ばしました');
+    if (dup) notes.push(`登録済みの${dup}人は追加しませんでした`);
+    if (tooLong.length) notes.push(`12文字を超える${tooLong.length}人は追加しませんでした(${tooLong.slice(0, 3).join('、')}${tooLong.length > 3 ? ' ほか' : ''})`);
+    const out = document.getElementById('pp-csv-result');
+    out.className = 'pp-csv-result' + (tooLong.length || !added ? ' warn' : '');
+    out.textContent = `${added}人を追加しました。` + (notes.length ? notes.join('。') + '。' : '');
   };
   reader.readAsText(file, enc);
 };
