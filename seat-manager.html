@@ -264,7 +264,8 @@
   /* 部屋の再現: 壁(窓・入口・黒板)とマスに置く物(教卓・柱・文字) */
   #floor-wrap { position: relative; z-index: 0; }
   .wall-row { display: flex; align-items: stretch; }
-  .wall { flex-shrink: 0; background: #bdbdb7; display: flex; align-items: center; justify-content: center;
+  #floor-wrap { --wall-color: #bdbdb7; }
+  .wall { flex-shrink: 0; background: var(--wall-color); display: flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 500; color: #fff; overflow: hidden; white-space: nowrap; user-select: none; }
   .wall-v { align-self: stretch; writing-mode: vertical-rl; letter-spacing: 1px; }
   .wall-window { background: #BFDDF6; color: #185FA5; }
@@ -297,6 +298,12 @@
   .tool-btn.active { background: #185FA5; color: #fff; border-color: #185FA5; }
   .tool-btn .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
   .tool-btn.subtle { color: #555; border-color: #d4d4d0; }
+  .wall-colors { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: 4px; padding-left: 8px; border-left: 1px solid #B5D4F4; }
+  .wall-colors .sub { font-size: 11px; color: #555; }
+  .color-sw { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); padding: 0; cursor: pointer; flex-shrink: 0; }
+  .color-sw.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #185FA5; }
+  .color-custom { position: relative; overflow: hidden; background: conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66); }
+  .color-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
   .tool-btn.danger-t { color: #A32D2D; border-color: #f0c4c4; }
   .edit-done-row { display: flex; justify-content: flex-end; margin-top: 10px; }
 
@@ -397,6 +404,8 @@
     .menu-pop button { font-size: 15px; padding: 12px 14px; }
     .tool-label { width: 100%; font-size: 13px; }
     .tool-btn { font-size: 14px; padding: 9px 12px; }
+    .color-sw { width: 32px; height: 32px; }
+    .wall-colors { margin-left: 0; padding-left: 0; border-left: none; width: 100%; }
     .edit-tools { gap: 6px; }
   }
   @media (max-width: 360px) {
@@ -480,7 +489,8 @@
       <div class="tool-row"><span class="tool-label">壁</span>
         <button type="button" class="tool-btn" data-tool="window">窓</button>
         <button type="button" class="tool-btn" data-tool="door">入口</button>
-        <button type="button" class="tool-btn" data-tool="board">黒板</button></div>
+        <button type="button" class="tool-btn" data-tool="board">黒板</button>
+        <span class="wall-colors" id="wall-colors"></span></div>
       <div class="tool-row"><span class="tool-label">グループ</span><span id="group-tools" style="display:contents"></span></div>
     </div>
     <p class="edit-hint" id="edit-hint"></p>
@@ -668,6 +678,9 @@ let connected = false, everConnected = false, connGrace = true, dataError = fals
 
 const OBJ_KINDS = { podium: '教卓', pillar: '柱', text: '文字' };
 const WALL_KINDS = { window: '窓', door: '入口', board: '黒板' };
+const WALL_COLORS = [['#bdbdb7', 'グレー(標準)'], ['#6B6B66', '濃いグレー'], ['#D9C7A3', 'ベージュ'], ['#A6825A', '木目'], ['#8FB0CF', '青'], ['#93B58F', '緑']];
+const DEFAULT_WALL_COLOR = WALL_COLORS[0][0];
+const validColor = c => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
 const GROUP_COLORS = ['#378ADD', '#7F63C8', '#D4537E', '#0E7490', '#A16207', '#65A30D', '#4B5563', '#B4472A'];
 
 // ── auth ─────────────────────────────────────────────
@@ -867,6 +880,34 @@ function renderEditTools() {
     group: g ? `席をタップすると「${g.name}」に入れる／外すを切り替えます。` : '「＋ グループ追加」でグループ(テーブル・班など)を作ってください。'
   };
   document.getElementById('edit-hint').textContent = hints[editTool] || '';
+  renderWallColors();
+}
+
+// 壁の色(部屋全体で1色)。窓・入口・黒板の色は変わらない
+function renderWallColors() {
+  const box = document.getElementById('wall-colors');
+  const cur = (validColor(layout.wallColor) ? layout.wallColor : DEFAULT_WALL_COLOR).toLowerCase();
+  box.innerHTML = '<span class="sub">壁の色</span>';
+  let matched = false;
+  WALL_COLORS.forEach(([c, name]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'color-sw';
+    b.style.background = c; b.title = name; b.setAttribute('aria-label', '壁の色: ' + name);
+    if (c.toLowerCase() === cur) { b.classList.add('active'); matched = true; }
+    b.onclick = () => setWallColor(c);
+    box.appendChild(b);
+  });
+  const lab = document.createElement('label'); lab.className = 'color-sw color-custom'; lab.title = '好きな色を選ぶ';
+  if (!matched) { lab.classList.add('active'); lab.style.background = cur; }
+  const inp = document.createElement('input'); inp.type = 'color'; inp.value = cur; inp.setAttribute('aria-label', '壁の色: 好きな色を選ぶ');
+  inp.oninput = () => { document.getElementById('floor-wrap').style.setProperty('--wall-color', inp.value); };
+  inp.onchange = () => setWallColor(inp.value);
+  lab.appendChild(inp); box.appendChild(lab);
+}
+function setWallColor(c) {
+  if (!validColor(c)) return;
+  if (c.toLowerCase() === DEFAULT_WALL_COLOR) delete layout.wallColor;
+  else layout.wallColor = c.toLowerCase();
+  saveLayout(); renderEditTools(); render();
 }
 document.getElementById('edit-tools').addEventListener('click', e => {
   const b = e.target.closest('[data-tool]');
@@ -962,7 +1003,8 @@ function wallInRange(key) {
   if (side === 'T' || side === 'B') return i === 'a' || (+i >= 0 && +i < layout.numCols);
   return +i >= 0 && +i < layout.numRows;
 }
-function showWalls() { return editMode || Object.keys(layout.walls || {}).some(wallInRange); }
+// 窓などを置いたか、壁の色を選んだときは、編集を終えても壁を出す
+function showWalls() { return editMode || validColor(layout.wallColor) || Object.keys(layout.walls || {}).some(wallInRange); }
 
 // ── floor render ─────────────────────────────────────
 // 座席の大きさ。スマホの「全体表示」では画面幅に収まるよう縮める。
@@ -1000,6 +1042,7 @@ function render() {
   const half = gap / 2;
   const groupFilter = filter.startsWith('g:') ? filter.slice(2) : null;
   wrap.innerHTML = '';
+  wrap.style.setProperty('--wall-color', validColor(layout.wallColor) ? layout.wallColor : DEFAULT_WALL_COLOR);
   wrap.classList.toggle('edit-mode', editMode);
   wrap.classList.toggle('wall-tool', editMode && !!WALL_KINDS[editTool]);
   wrap.classList.toggle('picking', !!pick && !editMode);
