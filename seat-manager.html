@@ -282,6 +282,18 @@
   .floor-compact .cell-obj { height: 46px; font-size: 10px; }
 
   /* グループ(テーブル・班など) */
+  /* 席と席の間(通路)。編集中は ⇔ をタップ/ドラッグして幅を変える */
+  .edit-mode .aisle, .edit-mode .gap-fill { background: repeating-linear-gradient(45deg, rgba(55,138,221,.10) 0 4px, transparent 4px 8px); border-radius: 3px; }
+  .edit-mode .col-labels { height: 24px; align-items: center; }
+  .gap-handle { position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; user-select: none; }
+  .gap-handle.row-h { cursor: row-resize; }
+  .gap-handle span { display: flex; align-items: center; justify-content: center; border-radius: 5px; border: 1px solid #85B7EB; background: #fff; color: #185FA5; font-size: 10px; line-height: 1; pointer-events: none; }
+  .gap-handle:not(.row-h) span { width: 14px; height: 20px; }
+  .gap-handle.row-h span { width: 20px; height: 14px; }
+  .gap-handle.on span { background: #185FA5; color: #fff; border-color: #185FA5; }
+  .gap-handle:hover span, .gap-handle.dragging span { box-shadow: 0 0 0 3px rgba(55,138,221,.3); }
+  .gap-note { font-size: 12px; color: #555; line-height: 1.5; }
+  .edit-ctrl.gap-ctrl { flex-wrap: wrap; row-gap: 2px; }
   .grp-outline { position: absolute; border: 2px solid; border-radius: 10px; pointer-events: none; z-index: -1; }
   .grp-tag { position: absolute; z-index: 1; font-size: 10px; line-height: 14px; height: 14px; padding: 0 6px; border-radius: 7px;
     color: #fff; white-space: nowrap; pointer-events: none; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
@@ -373,6 +385,7 @@
     .stepper button { width: 40px; height: 40px; font-size: 18px; }
     .btn-edit-done { padding: 12px 16px; font-size: 14px; margin-left: 0; width: 100%; }
     .edit-ctrl { flex: 1 1 100%; justify-content: space-between; }
+    .edit-ctrl.gap-ctrl { justify-content: flex-start; }
     .pp-chip { padding: 2px 2px 2px 12px; min-height: 48px; }
     .pp-chip-del { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #bbb; }
     .pp-add button { min-width: 44px; }
@@ -470,13 +483,9 @@
           <button onclick="adjustLayout('cols',1)">＋</button>
         </div>
       </div>
-      <div class="edit-ctrl">
-        <label>通路（〇列目の後）</label>
-        <div class="stepper">
-          <button onclick="adjustLayout('aisle',-1)">−</button>
-          <span id="lyt-aisle">4</span>
-          <button onclick="adjustLayout('aisle',1)">＋</button>
-        </div>
+      <div class="edit-ctrl gap-ctrl">
+        <label>通路・席の間</label>
+        <span class="gap-note">列番号・行の記号の間にある ⇔ をタップ(またはドラッグ)すると、その間を広げられます</span>
       </div>
     </div>
     <div class="edit-tools" id="edit-tools">
@@ -632,9 +641,13 @@ import { getDatabase, ref, onValue, set, update, remove, push, get } from 'https
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-const DEFAULT_LAYOUT = { numRows: 5, numCols: 8, aisleAfterCol: 4, disabledSeats: {A1:true,A2:true,E7:true,E8:true}, seatLabels: {} };
+const DEFAULT_LAYOUT = { numRows: 5, numCols: 8, gapsV: 1, colGaps: { 3: 2 }, rowGaps: {}, disabledSeats: {A1:true,A2:true,E7:true,E8:true}, seatLabels: {} };
+// 席と席の間の広さ(0=なし 1=少し 2=通路 3=広い)。PC と スマホの全体表示 での幅(px)
+const GAP_NAMES = ['なし', '少し', '通路', '広い'];
+const GAP_PX = { pc: [0, 10, 20, 48], fit: [0, 4, 10, 22] };
+const AISLE_LEVEL = 2; // これ以上の間は、グループの枠を分ける
 const ROW_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const SEAT_W = 62, AISLE_W = 20;
+const SEAT_W = 62;
 
 if (!IS_PROD) {
   const banner = document.getElementById('env-banner');
@@ -741,9 +754,12 @@ function showApp(user) {
   document.body.classList.add('app-on');
 
   onValue(ref(db, 'layout'), snap => {
-    layout = { ...DEFAULT_LAYOUT, ...(snap.val() || {}) };
+    const v = snap.val();
+    // 保存済みのレイアウトには既定値の席設定などを混ぜない(全部消した項目が既定値に戻らないように)
+    layout = v ? { numRows: DEFAULT_LAYOUT.numRows, numCols: DEFAULT_LAYOUT.numCols, ...v } : structuredClone(DEFAULT_LAYOUT);
     // Firebaseは空のオブジェクトを保存しないので、ここで必ず用意する(既定値を書き換えないよう複製)
-    for (const k of ['disabledSeats', 'seatLabels', 'objects', 'walls', 'groups', 'seatGroups']) layout[k] = { ...(layout[k] || {}) };
+    for (const k of ['disabledSeats', 'seatLabels', 'objects', 'walls', 'groups', 'seatGroups', 'colGaps', 'rowGaps']) layout[k] = { ...(layout[k] || {}) };
+    migrateAisle(layout);
     if (editGroup && !layout.groups[editGroup]) editGroup = null;
     updateEditPanelValues();
     refreshFilterOptions();
@@ -797,10 +813,24 @@ function seatOf(name, exceptId) {
 }
 
 // ── layout ──────────────────────────────────────────
+// 以前の「通路(〇列目の後)」を、列と列の間の幅に置き換える。次に保存したときに新しい形で残る
+function migrateAisle(l) {
+  if (l.gapsV) return;
+  const a = l.aisleAfterCol ?? 4;
+  if (a >= 1 && a < l.numCols) l.colGaps[a - 1] = AISLE_LEVEL;
+  for (const side of ['T', 'B']) {
+    if (l.walls[side + 'a']) { if (a >= 1 && a < l.numCols) l.walls[side + 'g' + (a - 1)] = l.walls[side + 'a']; delete l.walls[side + 'a']; }
+  }
+  delete l.aisleAfterCol;
+  l.gapsV = 1;
+}
+function gapLevel(axis, i) {
+  const l = (axis === 'col' ? layout.colGaps : layout.rowGaps)?.[i] | 0;
+  return l >= 0 && l < GAP_NAMES.length ? l : 0;
+}
 function updateEditPanelValues() {
   document.getElementById('lyt-rows').textContent = layout.numRows;
   document.getElementById('lyt-cols').textContent = layout.numCols;
-  document.getElementById('lyt-aisle').textContent = layout.aisleAfterCol;
 }
 
 function saveLayout() {
@@ -829,8 +859,6 @@ window.adjustLayout = function(field, delta) {
   layout.numCols = nextCols;
   // 増やして再び現れた席に古いデータが残っていたら消す(以前の縮小で取り残された分)
   allSeatIds().filter(id => !prevIds.has(id) && seats[id]?.name).forEach(clearSeatOccupant);
-  if (field === 'aisle') layout.aisleAfterCol = Math.max(0, Math.min(layout.numCols - 1, layout.aisleAfterCol + delta));
-  layout.aisleAfterCol = Math.min(layout.aisleAfterCol, layout.numCols - 1);
   updateEditPanelValues();
   saveLayout();
   render();
@@ -1000,7 +1028,12 @@ function onWallTap(key) {
 // 壁の区切り: 上下は T/B + 列番号(通路は a)、左右は L/R + 行番号
 function wallInRange(key) {
   const side = key[0], i = key.slice(1);
-  if (side === 'T' || side === 'B') return i === 'a' || (+i >= 0 && +i < layout.numCols);
+  if (i[0] === 'g') {
+    // 席の間の壁: その間が広げてあるときだけ
+    const n = +i.slice(1), horiz = side === 'T' || side === 'B';
+    return n >= 0 && n < (horiz ? layout.numCols : layout.numRows) - 1 && gapLevel(horiz ? 'col' : 'row', n) > 0;
+  }
+  if (side === 'T' || side === 'B') return +i >= 0 && +i < layout.numCols;
   return +i >= 0 && +i < layout.numRows;
 }
 // 窓などを置いたか、壁の色を選んだときは、編集を終えても壁を出す
@@ -1011,14 +1044,19 @@ function showWalls() { return editMode || validColor(layout.wallColor) || Object
 function floorDims() {
   const fit = mobileMQ.matches && zoomPref !== 'zoom';
   const walls = showWalls();
-  if (!fit) return { fit, gap: 6, aw: AISLE_W, labelW: 20, sw: SEAT_W, wt: walls ? 16 : 0 };
-  const gap = 4, aw = 10, labelW = 16, n = layout.numCols, wt = walls ? 6 : 0;
+  // gw(axis, i): i番目と次の間に入れる幅(0なら何も入れない)
+  const table = fit ? GAP_PX.fit : GAP_PX.pc;
+  const gw = (axis, i) => table[gapLevel(axis, i)];
+  if (!fit) return { fit, gap: 6, gw, labelW: 20, sw: SEAT_W, wt: walls ? 16 : 0 };
+  const gap = 4, labelW = 16, n = layout.numCols, wt = walls ? 6 : 0;
   const avail = document.getElementById('floor-section').clientWidth || (window.innerWidth - 32);
-  // 1行の要素 = 行ラベル + (左の壁) + 座席n + 通路 + (右の壁)
-  const parts = n + 2 + (walls ? 2 : 0);
-  const sw = Math.floor((avail - labelW - aw - 2 * wt - gap * (parts - 1)) / n);
+  let gapsW = 0, gapsN = 0;
+  for (let c = 0; c < n - 1; c++) if (gw('col', c)) { gapsW += gw('col', c); gapsN++; }
+  // 1行の要素 = 行ラベル + (左の壁) + 座席n + 広げた間 + (右の壁)
+  const parts = n + 1 + gapsN + (walls ? 2 : 0);
+  const sw = Math.floor((avail - labelW - gapsW - 2 * wt - gap * (parts - 1)) / n);
   // 壁を出すときは、細い画面でもはみ出さないよう少しだけ小さい席まで許す
-  return { fit, gap, aw, labelW, wt, sw: Math.max(walls ? 24 : 28, Math.min(SEAT_W, sw)) };
+  return { fit, gap, gw, labelW, wt, sw: Math.max(walls ? 24 : 28, Math.min(SEAT_W, sw)) };
 }
 
 // 狭い座席では姓だけを、入る文字数まで表示する
@@ -1037,7 +1075,7 @@ function normalizeName(s) {
 
 function render() {
   const wrap = document.getElementById('floor-wrap');
-  const { fit, gap, aw, labelW, sw, wt } = floorDims();
+  const { fit, gap, gw, labelW, sw, wt } = floorDims();
   const q = normalizeName(searchQuery);
   const half = gap / 2;
   const groupFilter = filter.startsWith('g:') ? filter.slice(2) : null;
@@ -1082,7 +1120,7 @@ function render() {
     prevWallKind = null;
     row.appendChild(wallSeg(null, true, wt));
     for (let c = 0; c < layout.numCols; c++) {
-      if (c === layout.aisleAfterCol) row.appendChild(wallSeg(side + 'a', true, aw));
+      if (c > 0 && gw('col', c - 1)) row.appendChild(wallSeg(side + 'g' + (c - 1), true, gw('col', c - 1)));
       row.appendChild(wallSeg(side + c, true, sw));
     }
     row.appendChild(wallSeg(null, true, wt));
@@ -1092,8 +1130,8 @@ function render() {
   const cl = document.createElement('div'); cl.className = 'col-labels';
   cl.style.gap = gap + 'px'; cl.style.paddingLeft = (labelW + gap + (wt ? wt + gap : 0)) + 'px';
   for (let c = 0; c < layout.numCols; c++) {
-    if (c === layout.aisleAfterCol) {
-      const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = aw + 'px'; cl.appendChild(a);
+    if (c > 0 && gw('col', c - 1)) {
+      const a = document.createElement('div'); a.className = 'col-aisle'; a.style.width = gw('col', c - 1) + 'px'; cl.appendChild(a);
     }
     const lbl = document.createElement('div'); lbl.className = 'col-label'; lbl.style.width = sw + 'px'; lbl.textContent = c + 1; cl.appendChild(lbl);
   }
@@ -1102,14 +1140,27 @@ function render() {
 
   const fl = document.createElement('div'); fl.className = 'floor'; fl.style.gap = gap + 'px';
   let prevLeft = null, prevRight = null;
+  // 行と行の間を広げたところに入れる帯(左右の壁はここにも続く)
+  let seatsW = layout.numCols * sw, nEl = layout.numCols;
+  for (let c = 0; c < layout.numCols - 1; c++) if (gw('col', c)) { seatsW += gw('col', c); nEl++; }
+  seatsW += gap * (nEl - 1);
   for (let r = 0; r < layout.numRows; r++) {
+    if (r > 0 && gw('row', r - 1)) {
+      const h = gw('row', r - 1);
+      const gr = document.createElement('div'); gr.className = 'row gap-row'; gr.style.gap = gap + 'px'; gr.style.height = h + 'px';
+      const sp = document.createElement('div'); sp.style.width = labelW + 'px'; sp.style.flexShrink = '0'; gr.appendChild(sp);
+      if (wt) { prevWallKind = prevLeft; gr.appendChild(wallSeg('Lg' + (r - 1), false, 0)); prevLeft = prevWallKind; }
+      const fill = document.createElement('div'); fill.className = 'gap-fill'; fill.style.cssText = `width:${seatsW}px;height:100%;flex-shrink:0`; gr.appendChild(fill);
+      if (wt) { prevWallKind = prevRight; gr.appendChild(wallSeg('Rg' + (r - 1), false, 0)); prevRight = prevWallKind; }
+      fl.appendChild(gr);
+    }
     const row = document.createElement('div'); row.className = 'row'; row.style.gap = gap + 'px';
     const rl = document.createElement('div'); rl.className = 'row-label'; rl.style.width = labelW + 'px'; rl.textContent = rowId(r); row.appendChild(rl);
     const edge = { first: r === 0, last: r === layout.numRows - 1 };
     if (wt) { prevWallKind = prevLeft; row.appendChild(wallSeg('L' + r, false, 0, edge)); prevLeft = prevWallKind; }
     for (let c = 0; c < layout.numCols; c++) {
-      if (c === layout.aisleAfterCol) {
-        const a = document.createElement('div'); a.className = 'aisle'; a.style.width = aw + 'px'; row.appendChild(a);
+      if (c > 0 && gw('col', c - 1)) {
+        const a = document.createElement('div'); a.className = 'aisle'; a.style.cssText = `width:${gw('col', c - 1)}px;align-self:stretch`; row.appendChild(a);
       }
       const id = seatId(r, c);
       const obj = layout.objects?.[id];
@@ -1189,6 +1240,7 @@ function render() {
   if (wt) wrap.appendChild(wallRow('B'));
 
   drawGroupOutlines(wrap, cellEls, gap);
+  if (editMode) drawGapHandles(wrap, cellEls, cl, labelW);
 
   if (scrollToHit && firstHit) {
     scrollToHit = false;
@@ -1203,6 +1255,83 @@ function render() {
   document.getElementById('s-total').textContent = tot;
   document.getElementById('s-occ').textContent = occ;
   document.getElementById('s-free').textContent = tot - occ;
+}
+
+// 編集中: 列番号・行の記号の間に ⇔ を出す。タップで広さを順に切り替え、ドラッグで広げる/狭める
+function drawGapHandles(wrap, cellEls, colLabels, labelW) {
+  const base = wrap.getBoundingClientRect();
+  const lr = colLabels.getBoundingClientRect();
+  const mk = (axis, i, cx, cy) => {
+    const lv = gapLevel(axis, i);
+    const h = document.createElement('div');
+    h.className = 'gap-handle' + (axis === 'row' ? ' row-h' : '') + (lv ? ' on' : '');
+    const W = axis === 'col' ? 24 : Math.max(26, labelW + 6), H = axis === 'col' ? 28 : 22;
+    h.style.cssText = `left:${cx - W / 2}px;top:${cy - H / 2}px;width:${W}px;height:${H}px`;
+    const names = axis === 'col' ? `${i + 1}列と${i + 2}列の間` : `${rowId(i)}行と${rowId(i + 1)}行の間`;
+    h.title = `${names}: ${GAP_NAMES[lv]}(タップで切り替え・ドラッグで調整)`;
+    h.setAttribute('role', 'button'); h.setAttribute('aria-label', h.title);
+    const s = document.createElement('span'); s.textContent = axis === 'col' ? '⇔' : '⇕'; h.appendChild(s);
+    h.addEventListener('pointerdown', e => startGapDrag(e, axis, i));
+    wrap.appendChild(h);
+  };
+  for (let c = 0; c < layout.numCols - 1; c++) {
+    const a = cellEls[seatId(0, c)]?.getBoundingClientRect(), b = cellEls[seatId(0, c + 1)]?.getBoundingClientRect();
+    if (a && b) mk('col', c, (a.right + b.left) / 2 - base.left, (lr.top + lr.bottom) / 2 - base.top);
+  }
+  for (let r = 0; r < layout.numRows - 1; r++) {
+    const a = cellEls[seatId(r, 0)]?.getBoundingClientRect(), b = cellEls[seatId(r + 1, 0)]?.getBoundingClientRect();
+    if (a && b) mk('row', r, Math.max(lr.left - base.left + labelW / 2, Math.max(26, labelW + 6) / 2), (a.bottom + b.top) / 2 - base.top);
+  }
+}
+function setGapLevel(axis, i, lv) {
+  const m = axis === 'col' ? layout.colGaps : layout.rowGaps;
+  const was = gapLevel(axis, i);
+  if (lv > 0) m[i] = lv;
+  else { delete m[i]; for (const side of axis === 'col' ? ['T', 'B'] : ['L', 'R']) delete layout.walls[side + 'g' + i]; }
+  // 新しく広げた間の壁は、両隣が同じ窓などならそれを引き継ぐ(窓が途切れないように)
+  if (!was && lv > 0) {
+    for (const side of axis === 'col' ? ['T', 'B'] : ['L', 'R']) {
+      const a = layout.walls[side + i], b = layout.walls[side + (i + 1)];
+      if (a && a === b && !layout.walls[side + 'g' + i]) layout.walls[side + 'g' + i] = a;
+    }
+  }
+}
+function startGapDrag(e, axis, i) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const start = axis === 'col' ? e.clientX : e.clientY;
+  const startLv = gapLevel(axis, i);
+  let moved = false, lv = startLv;
+  const STEP = 24; // この距離ドラッグするごとに1段階
+  const mark = () => {
+    const h = [...document.querySelectorAll('.gap-handle')].find(x => x.title.startsWith(axis === 'col' ? `${i + 1}列と` : `${rowId(i)}行と`));
+    if (h) h.classList.add('dragging');
+  };
+  const move = ev => {
+    const d = (axis === 'col' ? ev.clientX : ev.clientY) - start;
+    if (!moved && Math.abs(d) < 6) return;
+    moved = true;
+    const next = Math.max(0, Math.min(GAP_NAMES.length - 1, startLv + Math.round(d / STEP)));
+    if (next !== lv) { lv = next; setGapLevel(axis, i, lv); render(); }
+    mark();
+  };
+  const end = ev => {
+    if (ev.type === 'pointerup') move(ev); // 指を離した位置も反映
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    if (!moved && ev.type === 'pointerup') { lv = (startLv + 1) % GAP_NAMES.length; setGapLevel(axis, i, lv); }
+    if (lv !== startLv) {
+      saveLayout();
+      const names = axis === 'col' ? `${i + 1}列と${i + 2}列の間` : `${rowId(i)}行と${rowId(i + 1)}行の間`;
+      showToast(`${names}を「${GAP_NAMES[lv]}」にしました`);
+    }
+    render();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  mark();
 }
 
 // グループの席を、つながっているまとまりごとに枠で囲み、最初のまとまりに名前を付ける
@@ -1227,9 +1356,11 @@ function drawGroupOutlines(wrap, cellEls, gap) {
       while (stack.length) {
         const id = stack.pop(); comp.push(id);
         const { r, c } = parseId(id);
-        const nb = [[r - 1, c], [r + 1, c]];
-        if (c !== layout.aisleAfterCol) nb.push([r, c - 1]);
-        if (c + 1 !== layout.aisleAfterCol) nb.push([r, c + 1]);
+        const nb = [];
+        if (gapLevel('row', r - 1) < AISLE_LEVEL) nb.push([r - 1, c]);
+        if (gapLevel('row', r) < AISLE_LEVEL) nb.push([r + 1, c]);
+        if (gapLevel('col', c - 1) < AISLE_LEVEL) nb.push([r, c - 1]);
+        if (gapLevel('col', c) < AISLE_LEVEL) nb.push([r, c + 1]);
         nb.forEach(([nr, nc]) => {
           if (nr < 0 || nc < 0) return;
           const nid = seatId(nr, nc);
