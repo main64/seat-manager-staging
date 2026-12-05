@@ -111,7 +111,12 @@
   #participant-panel {
     width: 196px; flex-shrink: 0; background: #fff; border: 1px solid #e5e5e3;
     border-radius: 10px; padding: 14px 12px;
+    /* PC: 座席表と同じ高さまで伸ばし、パネル全体を「戻す」ドロップ先にする */
+    align-self: stretch; display: flex; flex-direction: column;
+    transition: border-color .15s, background .15s, box-shadow .15s;
   }
+  #participant-panel.drop-target { border-color: #E24B4A; background: #fff8f8; box-shadow: 0 0 0 3px rgba(226,75,74,.15); }
+  #participant-panel.drop-target #pp-drop-zone { border-color: #E24B4A; background: #fff0f0; color: #A32D2D; }
   .pp-header { font-size: 13px; font-weight: 500; margin-bottom: 10px; color: #333; }
   .pp-add { display: flex; gap: 6px; margin-bottom: 6px; }
   .pp-add input { flex: 1; min-width: 0; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid #d4d4d0; outline: none; }
@@ -134,10 +139,11 @@
   #pp-empty { font-size: 12px; color: #bbb; text-align: center; padding: 12px 0; display: none; }
   #pp-drop-zone {
     margin-top: 12px; border: 2px dashed #d4d4d0; border-radius: 8px;
-    padding: 10px 8px; text-align: center; font-size: 12px; color: #bbb;
+    padding: 10px 8px; text-align: center; font-size: 12px; color: #bbb; line-height: 1.5;
     transition: border-color .15s, background .15s, color .15s;
+    /* パネル下の空きを埋めて大きなドロップ先に */
+    flex: 1 0 auto; min-height: 56px; display: flex; align-items: center; justify-content: center;
   }
-  #pp-drop-zone.drag-over { border-color: #E24B4A; background: #fff5f5; color: #A32D2D; }
   #pp-count { font-size: 11px; color: #aaa; margin-bottom: 8px; }
 
   /* modals */
@@ -440,7 +446,7 @@
       <div class="pp-tap-hint">名前をタップ → 座席をタップで着席</div>
       <div id="pp-list"></div>
       <div id="pp-empty">参加者を追加してください</div>
-      <div id="pp-drop-zone">ここにドロップで解除</div>
+      <div id="pp-drop-zone">座席の名前をこの一覧に<br>ドラッグすると席を解除</div>
     </div>
   </div>
 </main>
@@ -544,6 +550,7 @@ let seats = {}, layout = { ...DEFAULT_LAYOUT }, participants = {};
 let editMode = false, currentSeat = null, pendingStatus = 'occupied', filter = 'all';
 // タップ割り当て: null | {type:'participant', name, key} | {type:'seat', name, fromSeat}
 let pick = null;
+let dragKind = null; // PCのドラッグ中: 'seat' | 'participant' | null
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const mobileMQ = matchMedia('(max-width: 768px)');
 let searchQuery = '', scrollToHit = false;
@@ -808,16 +815,17 @@ function render() {
             div.addEventListener('dragstart', e => {
               e.dataTransfer.effectAllowed = 'move';
               e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'seat', name: seatData.name, fromSeat: id }));
+              dragKind = 'seat';
               setTimeout(() => div.style.opacity = '0.4', 0);
             });
-            div.addEventListener('dragend', () => div.style.opacity = '');
+            div.addEventListener('dragend', () => { div.style.opacity = ''; endDrag(); });
           }
           div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drag-over'); });
           div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
           div.addEventListener('drop', e => {
             e.preventDefault(); div.classList.remove('drag-over');
-            const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-            handleDropOnSeat(id, payload);
+            const payload = readDragPayload(e);
+            if (payload) handleDropOnSeat(id, payload);
           });
         }
       }
@@ -948,9 +956,10 @@ function renderParticipantPanel() {
     chip.addEventListener('dragstart', e => {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'participant', name, key }));
+      dragKind = 'participant';
       chip.classList.add('dragging');
     });
-    chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+    chip.addEventListener('dragend', () => { chip.classList.remove('dragging'); endDrag(); });
     list.appendChild(chip);
   });
 }
@@ -970,13 +979,34 @@ window.removeParticipant = function(key, name) {
   Object.entries(seats).forEach(([id, s]) => { if (s.name === name) clearSeatOccupant(id); });
 };
 
-const dropZone = document.getElementById('pp-drop-zone');
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-dropZone.addEventListener('drop', e => {
-  e.preventDefault(); dropZone.classList.remove('drag-over');
-  const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-  if (payload.type === 'seat' && payload.fromSeat) clearSeatOccupant(payload.fromSeat);
+// ── 参加者パネル全体を「席を解除」のドロップ先にする(PC) ──
+// ドラッグ中は dataTransfer の中身を読めないため、何をドラッグ中かを別に覚えておく
+function endDrag() {
+  dragKind = null;
+  document.getElementById('participant-panel').classList.remove('drop-target');
+}
+function readDragPayload(e) {
+  try {
+    const p = JSON.parse(e.dataTransfer.getData('text/plain'));
+    return p && (p.type === 'seat' || p.type === 'participant') ? p : null;
+  } catch (err) { return null; } // アプリ外からのテキストやファイルは無視
+}
+const ppPanel = document.getElementById('participant-panel');
+ppPanel.addEventListener('dragover', e => {
+  if (dragKind !== 'seat') return; // 参加者同士の並べ替えなどは対象外
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  ppPanel.classList.add('drop-target');
+});
+ppPanel.addEventListener('dragleave', e => {
+  if (!ppPanel.contains(e.relatedTarget)) ppPanel.classList.remove('drop-target');
+});
+ppPanel.addEventListener('drop', e => {
+  if (dragKind !== 'seat') return;
+  e.preventDefault(); // 入力欄の上に落としても文字が入らないように
+  const payload = readDragPayload(e);
+  endDrag();
+  if (payload?.type === 'seat' && payload.fromSeat) clearSeatOccupant(payload.fromSeat);
 });
 
 // ── assign modal ──────────────────────────────────────
